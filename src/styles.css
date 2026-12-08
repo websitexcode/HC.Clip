@@ -458,7 +458,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 
-/* White 1px borders on every button */
+/* Black 1px borders on every button */
 button,
 button:hover,
 button:focus,
@@ -467,5 +467,5 @@ button:active,
 .app-shell button,
 .auth-page button,
 .admin-overlay button {
-  border: 1px solid #fff !important;
+  border: 1px solid #000 !important;
 }
