@@ -1,20 +1,42 @@
 # HC.Clip
 
-## Project notes
+**HC.Clip** is a Netflix-inspired video discovery and playback web MVP built with React and Vite.
 
-This repository is being used to track the public-metadata collection work for `hsex.men`.
+## Run locally
 
-### Current dataset snapshot
+```bash
+npm install
+npm run dev
+```
 
-- Collection date: 2026-12-09
-- Crawl: Firecrawl crawl `01a25764-3672-708e-939a-dff5b2945035`
-- Scope: public page metadata, route/category structure, and HTTP status only
-- Coverage: 50 page attempts (49 HTTP 200, 1 HTTP 404); this is a bounded batch, not a complete domain inventory
-- Media: no images, thumbnails, embeds, or videos downloaded or stored
-- Date fields: retained as raw public strings where present; no inferred/normalized publication dates
+Create a production build:
 
-### Data handling
+```bash
+npm run build
+npm run preview
+```
 
-Only public metadata and page URLs are in scope. Do not add explicit media, media download links, private content, or content that may involve minors, non-consent, or illegality. Respect the site's published access policy and applicable law.
+## MVP features
 
-See [collection notes](docs/metadata-collection.md) for the method, limitations, and next steps.
+- Responsive dark streaming-style home page
+- Featured title hero and genre filters
+- Search by title
+- Favorites list (session state)
+- Demo video player modal
+- Mobile navigation
+
+## Project structure
+
+- `src/App.jsx` — app shell, navigation, catalog interactions, player
+- `src/data/catalog.js` — demo catalog data
+- `src/styles.css` — responsive design system
+- `docs/architecture.md` — architecture and production roadmap
+- `docs/metadata-collection.md` — separate public metadata research notes
+
+## Important
+
+All displayed titles and the sample playback clip are demo content. Production playback must use video sources the operator owns or is authorized to distribute. The metadata research dataset is separate from the app catalog and is not used to surface or play explicit media.
+
+## License
+
+See [LICENSE](LICENSE).
