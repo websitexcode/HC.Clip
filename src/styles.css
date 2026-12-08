@@ -456,3 +456,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
   .feature-band { margin: 0 5% 42px; }
 }
+
+
+/* White 1px borders on every button */
+button,
+button:hover,
+button:focus,
+button:focus-visible,
+button:active,
+.app-shell button,
+.auth-page button,
+.admin-overlay button {
+  border: 1px solid #fff !important;
+}
