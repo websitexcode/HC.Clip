@@ -469,3 +469,56 @@ button:active,
 .admin-overlay button {
   border: 1px solid #000 !important;
 }
+
+
+/* Mobile-first layout: keep the primary experience comfortable on phones. */
+@media (max-width: 760px) {
+  html, body, #root, .app-shell { width: 100%; min-width: 320px; }
+  .topbar { position: absolute; height: 60px; padding: 0 16px; gap: 10px; }
+  .brand { font-size: 15px; letter-spacing: 1.4px; }
+  .nav-links { gap: 12px; }
+  .top-actions { gap: 7px; }
+  .hero { min-height: 520px; height: 76svh; max-height: 700px; padding: 88px 18px 28px; background-position: 58% center; }
+  .hero-content { max-width: 100%; margin-top: 18px; }
+  .hero h1 { max-width: 100%; font-size: clamp(34px, 10vw, 48px); line-height: 1.04; letter-spacing: -1.6px; overflow-wrap: anywhere; }
+  .hero-description { max-width: 100%; font-size: 12px; line-height: 1.6; }
+  .hero-meta { flex-wrap: wrap; gap: 7px 10px; }
+  .hero-buttons { flex-wrap: wrap; }
+  .catalog-section { padding: 8px 16px 38px; }
+  .section-heading { align-items: flex-start; gap: 10px; }
+  .section-heading h2 { font-size: 21px; }
+  .category-strip { margin-right: -16px; padding-right: 16px; }
+  .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+  .movie-card, .card-info, .card-info > div { min-width: 0; }
+  .card-info h3 { overflow-wrap: anywhere; font-size: 11px; }
+  .card-info p { flex-wrap: wrap; gap: 4px 7px; }
+  .feature-band { margin: 0 16px 36px; padding: 16px; align-items: flex-start; }
+  .feature-band > div:nth-child(2) { min-width: 0; }
+  .feature-band > button { margin-left: 0; }
+  footer { padding: 20px 16px; flex-wrap: wrap; gap: 9px 14px; }
+  .modal-backdrop { padding: 8px; align-items: center; }
+  .player-modal { width: 100%; max-height: 94svh; }
+  .modal-details { padding: 15px; }
+  .demo-note { padding: 0 15px 15px; }
+  .auth-page { width: 100%; max-width: 480px; }
+  .admin-panel { padding: 16px 14px 36px; }
+  .admin-header { gap: 12px; }
+  .admin-stats { flex-wrap: wrap; }
+  .admin-stats > div { flex: 1 1 90px; }
+  .admin-list, .admin-editor { padding: 14px; min-width: 0; }
+  .admin-row { min-width: 0; }
+  .admin-row-copy { overflow: hidden; }
+}
+@media (max-width: 380px) {
+  .topbar { padding: 0 12px; }
+  .top-actions { gap: 4px; }
+  .search-box.expanded { right: 64px; }
+  .hero { min-height: 490px; padding-left: 14px; padding-right: 14px; }
+  .hero h1 { font-size: 34px; }
+  .hero-buttons .btn { padding: 10px 13px; font-size: 12px; }
+  .movie-grid { grid-template-columns: 1fr; }
+  .section-heading h2 { font-size: 19px; }
+  .feature-band { margin-left: 12px; margin-right: 12px; }
+}
+/* The product uses crisp square-corner controls throughout. */
+button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !important; }
