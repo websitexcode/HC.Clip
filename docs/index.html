@@ -23,13 +23,16 @@
     section{padding:42px 0 8px;border-bottom:1px solid var(--line)}.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}.num{color:var(--pink);font:12px var(--mono)}h2{margin:0;font-size:25px;letter-spacing:-.7px}h3{margin:22px 0 8px;font-size:15px}p{color:#c2b5c0;margin:9px 0 14px}ul,ol{padding-left:20px;color:#c2b5c0}li{padding:3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{padding:17px;border:1px solid var(--line);background:var(--panel)}.tile b{display:block;color:#fff;margin-bottom:5px}.tile p{margin:0;font-size:12px}.tag{display:inline-block;margin:0 5px 5px 0;padding:3px 7px;border:1px solid #59344d;color:#ffacd1;font:10px var(--mono)}
     pre{position:relative;overflow:auto;padding:17px;border:1px solid var(--line);background:#060508;color:#f5dce9;font:12px/1.8 var(--mono)}code{font-family:var(--mono);color:#ffacd1}.copy{position:absolute;top:8px;right:8px;font-size:10px;padding:5px 9px}.callout{padding:14px 16px;border-left:2px solid var(--pink);background:#1b111a;color:#d9cbd6}.callout strong{color:#fff}.doc-links{display:grid;gap:9px}.doc-link{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;border:1px solid var(--line);background:var(--panel);color:#f3e8f0}.doc-link small{display:block;color:var(--muted);font-size:11px}.doc-link:hover{border-color:var(--pink);background:#1b111a}.arrow{color:var(--pink);font-size:18px}
     footer{padding:28px 0;color:#81727f;font-size:11px}.mobile-menu{display:none}
+    .zoom-tools{display:flex;align-items:center;gap:5px;margin-left:8px}.zoom-tools button{min-width:34px;padding:6px 9px;background:#171019;color:#fff;border:1px solid #000;font:11px var(--mono)}.zoom-tools button:hover{background:var(--pink);color:#190b13}.zoom-level{min-width:42px;text-align:center;color:#fff;font:10px var(--mono)}
+    .viewport-spec{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:26px}.viewport-card{padding:14px;border:1px solid var(--line);background:var(--panel)}.viewport-card b{display:block;margin-bottom:10px;font-size:11px;letter-spacing:1px}.ratio-stage{display:grid;place-items:center;width:100%;min-height:120px;background:#080609;border:1px solid #523047}.ratio-shape{display:grid;place-items:center;border:1px solid var(--pink);background:linear-gradient(145deg,#35152a,#120d15);color:#ffc0dc;font:10px var(--mono);text-align:center;padding:8px}.ratio-shape.mobile{width:auto;height:108px;aspect-ratio:2/3}.ratio-shape.desktop{width:min(100%,220px);aspect-ratio:16/9}
+    .zoomable{zoom:var(--page-zoom,1)}@media(max-width:800px){.top{gap:8px}.top-right{gap:6px}.zoom-tools{gap:3px;margin-left:0}.zoom-tools button{min-width:30px;padding:6px}.viewport-spec{grid-template-columns:1fr 1fr}.ratio-stage{min-height:110px}.ratio-shape.desktop{width:100%}}@media(max-width:420px){.top-right>a{display:none}.viewport-spec{grid-template-columns:1fr}.ratio-stage{min-height:140px}}
     @media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:none}.mobile-menu{display:block}.top{padding:0 18px}.top-right{gap:10px}.top-right .hide-mobile{display:none}main{padding:36px 20px 70px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}h1{letter-spacing:-2px}.hero{padding-top:10px}}
   </style>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="../" aria-label="HC.Clip trang chủ"><span class="mark">HC</span><span>HC.CLIP <span style="color:var(--pink)">/ DOCS</span></span></a>
-  <div class="top-right"><span class="hide-mobile">TRUNG TÂM TÀI LIỆU</span><a href="../">Mở HC.Clip ↗</a><button class="mobile-menu" id="menuBtn" aria-label="Hiện mục lục">MỤC LỤC</button></div>
+  <div class="top-right"><span class="hide-mobile">TRUNG TÂM TÀI LIỆU</span><div class="zoom-tools" role="group" aria-label="Điều chỉnh kích thước nội dung"><button id="zoomOut" aria-label="Thu nhỏ">A−</button><span class="zoom-level" id="zoomLevel" aria-live="polite">100%</span><button id="zoomIn" aria-label="Phóng to">A+</button><button id="zoomReset" aria-label="Đặt lại kích thước">↺</button></div><a href="../">Mở HC.Clip ↗</a><button class="mobile-menu" id="menuBtn" aria-label="Hiện mục lục">MỤC LỤC</button></div>
 </header>
 <div class="layout">
   <aside id="sidebar">
@@ -46,13 +49,17 @@
     <a class="side-link" href="#resources">Tài liệu chi tiết</a>
     <a class="side-link" href="#security">Bảo mật & bản quyền</a>
   </aside>
-  <main>
+  <main class="zoomable">
     <div class="hero" id="overview">
       <div class="eyebrow">HC.CLIP — DOCUMENTATION / 2026</div>
       <h1>Mọi thứ về <span>HC.Clip.</span><br>Ở cùng một nơi.</h1>
       <p class="intro">Trung tâm hướng dẫn dành cho người sử dụng và nhà phát triển HC.Clip — từ khởi chạy dự án, cấu hình Supabase đến quản lý thư viện video và triển khai GitHub Pages.</p>
       <div class="hero-actions"><a class="button-outline" href="../">MỞ TRANG CHỦ ↗</a><a class="button-outline" href="#quickstart">BẮT ĐẦU NHANH ↓</a></div>
       <div class="stats"><div class="stat"><strong>React + Vite</strong><span>Nền tảng giao diện</span></div><div class="stat"><strong>Supabase</strong><span>Dữ liệu & xác thực</span></div><div class="stat"><strong>GitHub Pages</strong><span>Hosting tĩnh</span></div></div>
+      <div class="viewport-spec" aria-label="Tỷ lệ hiển thị đáp ứng">
+        <div class="viewport-card"><b>MOBILE · 6:9</b><div class="ratio-stage"><div class="ratio-shape mobile">PORTRAIT<br>2:3</div></div></div>
+        <div class="viewport-card"><b>DESKTOP · 16:9</b><div class="ratio-stage"><div class="ratio-shape desktop">LANDSCAPE · 16:9</div></div></div>
+      </div>
     </div>
     <section id="quickstart">
       <div class="section-head"><span class="num">01</span><h2>Chạy dự án</h2></div>
@@ -147,6 +154,15 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY</code></pre>
 </div>
 <script>
   document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(button.dataset.copy);button.textContent='ĐÃ CHÉP';setTimeout(()=>button.textContent='SAO CHÉP',1600)}catch{button.textContent='KHÔNG THỂ CHÉP'}}));
+  // Site-wide content zoom: 80%–140%, remembered on this device.
+  const zoomTarget=document.querySelector('.zoomable');
+  const zoomLabel=document.getElementById('zoomLevel');
+  let pageZoom=Number(localStorage.getItem('hcclip-docs-zoom'))||1;
+  const renderZoom=()=>{pageZoom=Math.min(1.4,Math.max(.8,pageZoom));zoomTarget.style.setProperty('--page-zoom',pageZoom);zoomLabel.textContent=Math.round(pageZoom*100)+'%';localStorage.setItem('hcclip-docs-zoom',String(pageZoom))};
+  document.getElementById('zoomIn').addEventListener('click',()=>{pageZoom+=.1;renderZoom()});
+  document.getElementById('zoomOut').addEventListener('click',()=>{pageZoom-=.1;renderZoom()});
+  document.getElementById('zoomReset').addEventListener('click',()=>{pageZoom=1;renderZoom()});
+  renderZoom();
   const links=[...document.querySelectorAll('.side-link')];
   const sections=links.map(link=>document.querySelector(link.getAttribute('href'))).filter(Boolean);
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){links.forEach(link=>link.classList.toggle('active',link.hash==='#'+entry.target.id))}}),{rootMargin:'-20% 0px -65% 0px'});
