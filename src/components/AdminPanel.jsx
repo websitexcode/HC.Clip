@@ -1,0 +1,92 @@
+import { useEffect, useState } from "react";
+import { ArrowLeft, Film, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { supabase } from "../lib/supabase.js";
+import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
+
+const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
+const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export default function AdminPanel({ onClose }) {
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [editing, setEditing] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [posterFile, setPosterFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function load() {
+    setError("");
+    const { data, error: queryError } = await supabase.from("videos")
+      .select("id,title,slug,description,poster_path,video_path,genre,release_year,duration_seconds,rating,status,created_at")
+      .order("created_at", { ascending: false });
+    if (queryError) setError(queryError.message);
+    else setItems(data ?? []);
+  }
+  useEffect(() => { load(); }, []);
+
+  function startEdit(item) {
+    setEditing(item.id); setForm({ ...emptyForm, ...item });
+    setVideoFile(null); setPosterFile(null); setNotice(""); setError("");
+  }
+  function resetForm() {
+    setEditing(null); setForm(emptyForm); setVideoFile(null); setPosterFile(null);
+  }
+  async function save(event) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      let video_path = form.video_path || null;
+      let poster_path = form.poster_path || null;
+      if (videoFile) video_path = await uploadVideoAsset(videoFile, "videos");
+      if (posterFile) poster_path = await uploadVideoAsset(posterFile, "posters");
+      const payload = {
+        title: form.title.trim(), slug: (form.slug || slugify(form.title)).trim(),
+        description: form.description.trim(), genre: form.genre,
+        release_year: form.release_year ? Number(form.release_year) : null,
+        duration_seconds: form.duration_seconds ? Number(form.duration_seconds) : null,
+        rating: form.rating, status: form.status, video_path, poster_path,
+        ...(editing ? {} : { created_by: (await supabase.auth.getUser()).data.user?.id }),
+      };
+      if (editing) await updateVideo(editing, payload); else await createVideo(payload);
+      setNotice(editing ? "Đã cập nhật video." : "Đã tạo video mới."); resetForm(); await load();
+    } catch (e) { setError(e.message || "Không thể lưu video."); }
+    finally { setBusy(false); }
+  }
+  async function remove(item) {
+    if (!window.confirm(`Xóa video “${item.title}”? Thao tác này không thể hoàn tác.`)) return;
+    setBusy(true); setError("");
+    try { await deleteVideo(item.id); setNotice("Đã xóa video khỏi danh mục."); if (editing === item.id) resetForm(); await load(); }
+    catch (e) { setError(e.message || "Không thể xóa video."); }
+    finally { setBusy(false); }
+  }
+  async function setStatus(item, status) {
+    setBusy(true); setError("");
+    try { await updateVideo(item.id, { status }); setNotice(status === "published" ? "Đã xuất bản video." : status === "archived" ? "Đã lưu trữ video." : "Đã chuyển video về bản nháp."); await load(); }
+    catch (e) { setError(e.message || "Không thể đổi trạng thái."); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="admin-overlay"><section className="admin-panel">
+    <header className="admin-header"><div><button className="admin-back" onClick={onClose}><ArrowLeft size={17}/> Quay lại HC.Clip</button><p className="section-kicker">QUẢN TRỊ NỘI DUNG</p><h1>Video Studio</h1></div><button className="modal-close admin-close" onClick={onClose} aria-label="Đóng"><X/></button></header>
+    <div className="admin-stats"><div><Film/><strong>{items.length}</strong><span>Tổng video</span></div><div><strong>{items.filter(v => v.status === "published").length}</strong><span>Đã xuất bản</span></div><div><strong>{items.filter(v => v.status === "draft").length}</strong><span>Bản nháp</span></div></div>
+    {(error || notice) && <p className={error ? "admin-alert error" : "admin-alert"}>{error || notice}</p>}
+    <div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
+      {items.length === 0 && <p className="admin-empty">Chưa có video. Hãy tạo nội dung đầu tiên.</p>}
+      {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
+        {item.status !== "published" ? <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"published")}>Xuất bản</button> : <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"draft")}>Gỡ</button>}
+        <button className="admin-icon danger" title="Xóa" disabled={busy} onClick={() => remove(item)}><Trash2 size={16}/></button></article>)}
+    </section><section className="admin-editor"><div className="admin-list-head"><h2>{editing ? "Chỉnh sửa video" : "Thêm video mới"}</h2>{editing && <button className="admin-secondary" onClick={resetForm}>Tạo mới</button>}</div>
+      <form className="admin-form" onSubmit={save}>
+        <label>Tên video<input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value, slug: editing ? form.slug : slugify(e.target.value) })} placeholder="Tên nội dung"/></label>
+        <label>Đường dẫn (slug)<input required value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="ten-video"/></label>
+        <label>Mô tả<textarea rows="3" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
+        <div className="admin-fields"><label>Thể loại<input value={form.genre} onChange={e => setForm({ ...form, genre: e.target.value })}/></label><label>Năm<input type="number" value={form.release_year ?? ""} onChange={e => setForm({ ...form, release_year: e.target.value })}/></label><label>Thời lượng (giây)<input type="number" min="0" value={form.duration_seconds ?? ""} onChange={e => setForm({ ...form, duration_seconds: e.target.value })}/></label><label>Phân loại<select value={form.rating} onChange={e => setForm({ ...form, rating: e.target.value })}><option>Tất cả</option><option>13+</option><option>16+</option><option>18+</option></select></label></div>
+        <label className="admin-upload"><span><Upload size={17}/> Tệp video (MP4/WebM/MOV)</span><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e => setVideoFile(e.target.files?.[0] || null)}/>{videoFile && <small>{videoFile.name}</small>}</label>
+        <label className="admin-upload"><span><Upload size={17}/> Poster (JPG/PNG/WebP)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPosterFile(e.target.files?.[0] || null)}/>{posterFile && <small>{posterFile.name}</small>}</label>
+        <label>Trạng thái<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="draft">Bản nháp</option><option value="published">Xuất bản</option><option value="archived">Lưu trữ</option></select></label>
+        <button className="btn btn-light admin-save" disabled={busy}>{busy ? "Đang lưu..." : editing ? "Lưu thay đổi" : <><Plus size={17}/> Tạo video</>}</button>
+      </form><p className="admin-footnote">Chỉ tải lên video và hình ảnh mà HC.Clip có quyền lưu trữ và phân phối. Bucket lưu trữ đang ở chế độ riêng tư.</p>
+    </section></div>
+  </section></div>;
+}
