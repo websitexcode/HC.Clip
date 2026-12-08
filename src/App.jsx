@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Volume2, X } from "lucide-react";
 import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 
 const sampleVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
@@ -15,6 +16,8 @@ function App() {
   const [showSaved, setShowSaved] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -23,6 +26,17 @@ function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    async function checkRole() {
+      if (!supabase || !user) { setIsAdmin(false); return; }
+      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (alive) setIsAdmin(data?.role === "admin");
+    }
+    checkRole();
+    return () => { alive = false; };
+  }, [user]);
   const featured = catalog[0];
 
   const visible = useMemo(() => catalog.filter(item => {
@@ -49,6 +63,7 @@ function App() {
           {searchOpen && <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Tên phim, thể loại..." />}
         </div>
         <button className="icon-btn notification" aria-label="Thông báo"><Bell size={19}/></button>
+        {isAdmin && <button className="admin-shortcut" onClick={() => setAdminOpen(true)}>Admin</button>}
         <button className="profile" onClick={() => setAuthOpen(true)} aria-label="Tài khoản"><span>{user?.email?.[0]?.toUpperCase() || "H"}</span><ChevronDown size={14}/></button>
       </div>
     </header>
@@ -93,7 +108,8 @@ function App() {
 
     <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Nội dung mẫu phục vụ thử nghiệm sản phẩm.</span></footer>
 
-    {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => setUser(null)} />}
+    {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => {setUser(null);setIsAdmin(false);}} />}
+    {adminOpen && isAdmin && <AdminPanel onClose={() => setAdminOpen(false)} />}
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
