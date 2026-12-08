@@ -25,7 +25,7 @@
     footer{padding:24px 0;color:#81727f;font-size:11px}.mobile-menu{display:block}
     .zoom-tools{display:flex;align-items:center;gap:5px;margin-left:8px}.zoom-tools button{min-width:34px;padding:6px 9px;background:#171019;color:#fff;border:1px solid #000;font:11px var(--mono)}.zoom-tools button:hover{background:var(--pink);color:#190b13}.zoom-level{min-width:42px;text-align:center;color:#fff;font:10px var(--mono)}
     .viewport-spec{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.viewport-card{padding:14px;border:1px solid var(--line);background:var(--panel)}.viewport-card b{display:block;margin-bottom:10px;font-size:11px;letter-spacing:1px}.ratio-stage{display:grid;place-items:center;width:100%;min-height:120px;background:#080609;border:1px solid #523047}.ratio-shape{display:grid;place-items:center;border:1px solid var(--pink);background:linear-gradient(145deg,#35152a,#120d15);color:#ffc0dc;font:10px var(--mono);text-align:center;padding:8px}.ratio-shape.mobile{width:auto;height:108px;aspect-ratio:2/3}.ratio-shape.desktop{display:none;width:min(100%,220px);aspect-ratio:16/9}
-    @media(max-width:800px){.top{gap:8px}.top-right{gap:6px}.zoom-tools{gap:3px;margin-left:0}.zoom-tools button{min-width:30px;padding:6px}.viewport-spec{grid-template-columns:1fr 1fr}.ratio-stage{min-height:110px}.ratio-shape.desktop{width:100%}}@media(max-width:420px){.top{height:60px}.brand{font-size:12px;letter-spacing:1px}.top-right{gap:4px}.zoom-tools{gap:2px}.zoom-tools button{min-width:25px;padding:5px 6px;font-size:10px}.zoom-level{min-width:32px;font-size:9px}h2{font-size:21px}.section-head{gap:8px}pre{padding:12px;font-size:10px}.copy{font-size:9px}.doc-link{padding:11px}.intro{font-size:13px}}
+    @media(max-width:800px){.top{gap:8px}.top-right{gap:6px}.zoom-tools{gap:3px;margin-left:0}.zoom-tools button{min-width:30px;padding:6px}.viewport-spec{grid-template-columns:1fr}.ratio-stage{min-height:110px}.ratio-shape.desktop{width:100%}}@media(max-width:420px){.top{height:60px}.brand{font-size:12px;letter-spacing:1px}.top-right{gap:4px}.zoom-tools{gap:2px}.zoom-tools button{min-width:25px;padding:5px 6px;font-size:10px}.zoom-level{min-width:32px;font-size:9px}h2{font-size:21px}.section-head{gap:8px}pre{padding:12px;font-size:10px}.copy{font-size:9px}.doc-link{padding:11px}.intro{font-size:13px}}
     @media(max-width:800px){.top{padding:0 12px}.top-right{gap:7px}.top-right .hide-mobile{display:none}main{padding:24px 16px 56px}.stats{grid-template-columns:1fr}.grid{grid-template-columns:1fr}h1{font-size:clamp(32px,9vw,46px);letter-spacing:-1.5px}.hero{padding-top:8px}.hero-actions{gap:8px}.hero-actions a{font-size:10px}.zoom-tools button{min-width:28px;padding:5px}.zoom-level{min-width:36px}.top-right>a{display:none}.viewport-spec{grid-template-columns:1fr}.ratio-stage{min-height:140px}}
   </style>
 </head>
@@ -166,7 +166,10 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY</code></pre>
   const sections=links.map(link=>document.querySelector(link.getAttribute('href'))).filter(Boolean);
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){links.forEach(link=>link.classList.toggle('active',link.hash==='#'+entry.target.id))}}),{rootMargin:'-20% 0px -65% 0px'});
   sections.forEach(section=>observer.observe(section));
-  const menuButton=document.getElementById('menuBtn');\n  const sidebar=document.getElementById('sidebar');\n  menuButton?.addEventListener('click',()=>sidebar.classList.toggle('open'));\n  sidebar?.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>sidebar.classList.remove('open')));;
+  const menuButton=document.getElementById('menuBtn');
+  const sidebar=document.getElementById('sidebar');
+  menuButton?.addEventListener('click',()=>sidebar.classList.toggle('open'));
+  sidebar?.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>sidebar.classList.remove('open')));
 </script>
 </body>
 </html>
