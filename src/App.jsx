@@ -4,6 +4,7 @@ import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
+import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
 const sampleVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
@@ -18,6 +19,8 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [remoteCatalog, setRemoteCatalog] = useState(null);
+  const [playbackUrl, setPlaybackUrl] = useState("");
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -37,16 +40,42 @@ function App() {
     checkRole();
     return () => { alive = false; };
   }, [user]);
-  const featured = catalog[0];
+  const activeCatalog = remoteCatalog?.length ? remoteCatalog : catalog;
+  const featured = activeCatalog[0];
 
-  const visible = useMemo(() => catalog.filter(item => {
+  const visible = useMemo(() => activeCatalog.filter(item => {
     const matchesCategory = activeCategory === "Tất cả" || item.genre === activeCategory;
     const matchesQuery = item.title.toLowerCase().includes(query.toLowerCase());
     const matchesSaved = !showSaved || saved.includes(item.id);
     return matchesCategory && matchesQuery && matchesSaved;
-  }), [activeCategory, query, showSaved, saved]);
+  }), [activeCatalog, activeCategory, query, showSaved, saved]);
 
   const toggleSaved = id => setSaved(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let alive = true;
+    getPublishedVideos().then(async rows => {
+      const mapped = await Promise.all(rows.map(async row => {
+        let image = "";
+        if (row.poster_path) {
+          try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ }
+        }
+        return { ...row, image: image || catalog[0].image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
+      }));
+      if (alive) setRemoteCatalog(mapped);
+    }).catch(() => { if (alive) setRemoteCatalog([]); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setPlaybackUrl("");
+    if (selected?.video_path && isSupabaseConfigured) {
+      getVideoPlaybackUrl(selected.video_path, 1800).then(url => { if (alive) setPlaybackUrl(url); }).catch(() => { if (alive) setPlaybackUrl(""); });
+    }
+    return () => { alive = false; };
+  }, [selected]);
 
   return <div className="app-shell">
     <header className="topbar">
@@ -113,7 +142,7 @@ function App() {
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
-        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={sampleVideo}>Trình duyệt không hỗ trợ video.</video></div>
+        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={playbackUrl || (selected.video_path ? undefined : sampleVideo)}>Trình duyệt không hỗ trợ video.</video></div>
         <div className="modal-details"><div><span className="section-kicker">HC.CLIP · ĐANG PHÁT DEMO</span><h2>{selected.title}</h2><p className="hero-meta"><span className="match">{selected.match}</span><span>{selected.year}</span><span>{selected.duration}</span><span className="age">{selected.rating}</span></p><p>{selected.description}</p></div>
           <div className="modal-actions"><button className="round-action" onClick={() => toggleSaved(selected.id)}>{saved.includes(selected.id) ? <Check/> : <Plus/>}</button><button className="round-action"><ThumbsUp/></button></div>
         </div>
