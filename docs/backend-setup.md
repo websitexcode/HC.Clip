@@ -46,7 +46,7 @@ npm install
 npm run dev
 ```
 
-The Supabase client is in `src/lib/supabase.js`; catalog and private asset helpers are in `src/lib/catalog.js`.
+The Supabase client is in `src/lib/supabase.js`; catalog and private asset helpers are in `src/lib/catalog.js`. After signing in as the administrator, use the **Admin** shortcut in the top navigation to open Video Studio. Create a draft or publish immediately, upload a video and poster, edit metadata, change publication state, or delete a catalog record. The home page loads published rows and playback uses short-lived signed Storage URLs.
 
 ## Media and security notes
 
