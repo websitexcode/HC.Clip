@@ -1,0 +1,12 @@
+export const catalog = [
+  { id: 1, title: "The Last Horizon", genre: "Sci-Fi", year: 2025, duration: "2h 08m", rating: "16+", match: "98% phù hợp", image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1000&q=85", description: "Một tín hiệu bí ẩn từ rìa thiên hà mở ra hành trình vượt xa mọi giới hạn của con người.", featured: true },
+  { id: 2, title: "Into the Wild", genre: "Adventure", year: 2024, duration: "1h 52m", rating: "13+", match: "96% phù hợp", image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=700&q=85", description: "Một chuyến đi tìm lại chính mình giữa thiên nhiên rộng lớn." },
+  { id: 3, title: "Midnight City", genre: "Drama", year: 2025, duration: "8 tập", rating: "16+", match: "95% phù hợp", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85", description: "Những câu chuyện giao nhau trong thành phố không ngủ." },
+  { id: 4, title: "Blue Depths", genre: "Documentary", year: 2023, duration: "52 phút", rating: "P", match: "99% phù hợp", image: "https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=700&q=85", description: "Khám phá thế giới kỳ diệu dưới lòng đại dương." },
+  { id: 5, title: "The Grand Escape", genre: "Action", year: 2025, duration: "1h 46m", rating: "16+", match: "93% phù hợp", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85", description: "Một phi vụ táo bạo và cuộc chạy đua với thời gian." },
+  { id: 6, title: "Golden Hour", genre: "Romance", year: 2024, duration: "1h 38m", rating: "13+", match: "97% phù hợp", image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=700&q=85", description: "Một cuộc gặp tình cờ thay đổi hai cuộc đời." },
+  { id: 7, title: "Wild Earth", genre: "Documentary", year: 2025, duration: "6 tập", rating: "P", match: "98% phù hợp", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=700&q=85", description: "Theo chân những sinh vật hoang dã qua bốn mùa." },
+  { id: 8, title: "Neon Dreams", genre: "Sci-Fi", year: 2024, duration: "1h 57m", rating: "16+", match: "94% phù hợp", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85", description: "Trong tương lai, ký ức trở thành thứ hàng hóa đắt giá." }
+];
+
+export const categories = ["Tất cả", "Action", "Adventure", "Drama", "Sci-Fi", "Documentary", "Romance"];
