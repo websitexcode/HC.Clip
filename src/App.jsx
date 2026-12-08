@@ -1,0 +1,98 @@
+import { useMemo, useState } from "react";
+import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Volume2, X } from "lucide-react";
+import { catalog, categories } from "./data/catalog.js";
+
+const sampleVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
+
+function App() {
+  const [activeCategory, setActiveCategory] = useState("Tất cả");
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [saved, setSaved] = useState([]);
+  const [showSaved, setShowSaved] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const featured = catalog[0];
+
+  const visible = useMemo(() => catalog.filter(item => {
+    const matchesCategory = activeCategory === "Tất cả" || item.genre === activeCategory;
+    const matchesQuery = item.title.toLowerCase().includes(query.toLowerCase());
+    const matchesSaved = !showSaved || saved.includes(item.id);
+    return matchesCategory && matchesQuery && matchesSaved;
+  }), [activeCategory, query, showSaved, saved]);
+
+  const toggleSaved = id => setSaved(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <a className="brand" href="#" onClick={() => { setActiveCategory("Tất cả"); setShowSaved(false); }}><span className="brand-mark">HC</span><span>CLIP</span></a>
+      <button className="mobile-menu icon-btn" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Mở menu"><Menu /></button>
+      <nav className={mobileMenu ? "nav-links open" : "nav-links"}>
+        <button className={!showSaved && activeCategory === "Tất cả" ? "nav-active" : ""} onClick={() => {setShowSaved(false);setActiveCategory("Tất cả");}}>Trang chủ</button>
+        <button onClick={() => {setShowSaved(false);setActiveCategory("Documentary");}}>Khám phá</button>
+        <button className={showSaved ? "nav-active" : ""} onClick={() => setShowSaved(true)}>Danh sách của tôi</button>
+      </nav>
+      <div className="top-actions">
+        <div className={searchOpen ? "search-box expanded" : "search-box"}>
+          <button className="icon-btn" onClick={() => {setSearchOpen(!searchOpen);setQuery("");}} aria-label="Tìm kiếm"><Search size={19}/></button>
+          {searchOpen && <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Tên phim, thể loại..." />}
+        </div>
+        <button className="icon-btn notification" aria-label="Thông báo"><Bell size={19}/></button>
+        <button className="profile"><span>H</span><ChevronDown size={14}/></button>
+      </div>
+    </header>
+
+    <main>
+      {!showSaved && !query && activeCategory === "Tất cả" && <section className="hero" style={{backgroundImage: `linear-gradient(90deg, #090909 0%, rgba(9,9,9,.78) 38%, rgba(9,9,9,.12) 78%), linear-gradient(0deg, #090909 0%, transparent 38%), url(${featured.image})`}}>
+        <div className="hero-content">
+          <div className="eyebrow"><Sparkles size={14}/> HC.CLIP ORIGINAL</div>
+          <div className="hero-kicker">PHIM NỔI BẬT</div>
+          <h1>{featured.title}</h1>
+          <p className="hero-meta"><span className="match">{featured.match}</span><span>{featured.year}</span><span className="age">{featured.rating}</span><span>{featured.duration}</span></p>
+          <p className="hero-description">{featured.description} Một trải nghiệm điện ảnh dành riêng cho những tâm hồn thích khám phá.</p>
+          <div className="hero-buttons">
+            <button className="btn btn-light" onClick={() => setSelected(featured)}><Play size={19} fill="currentColor"/> Phát ngay</button>
+            <button className="btn btn-glass" onClick={() => setSelected(featured)}><Info size={19}/> Thông tin</button>
+          </div>
+        </div>
+        <div className="hero-bottom"><span>01 <i/> 04</span><span className="sound"><Volume2 size={17}/> Âm thanh</span></div>
+      </section>}
+
+      <section className="catalog-section">
+        <div className="section-heading">
+          <div><p className="section-kicker">{showSaved ? "THƯ VIỆN CÁ NHÂN" : "TUYỂN CHỌN DÀNH CHO BẠN"}</p><h2>{showSaved ? "Danh sách của tôi" : query ? "Kết quả tìm kiếm" : activeCategory === "Tất cả" ? "Đang thịnh hành" : activeCategory}</h2></div>
+          <button className="browse-link" onClick={() => {setShowSaved(false);setActiveCategory("Tất cả");}}>Xem tất cả <ChevronRight size={16}/></button>
+        </div>
+        <div className="category-strip">{categories.map(cat => <button key={cat} className={activeCategory === cat && !showSaved ? "chip selected" : "chip"} onClick={() => {setActiveCategory(cat);setShowSaved(false);}}>{cat}</button>)}</div>
+        <div className="movie-grid">
+          {visible.map((item, index) => <article className="movie-card" key={item.id} style={{animationDelay: `${index * 45}ms`}}>
+            <button className="poster" onClick={() => setSelected(item)} style={{backgroundImage: `url(${item.image})`}}>
+              <span className="poster-shade"/><span className="play-circle"><Play fill="currentColor" size={19}/></span><span className="poster-tag">{item.genre}</span>
+            </button>
+            <div className="card-info"><div><h3>{item.title}</h3><p><span>{item.match}</span><span>{item.year}</span><span>{item.duration}</span></p></div>
+              <button className={saved.includes(item.id) ? "save-btn saved" : "save-btn"} onClick={() => toggleSaved(item.id)} aria-label="Lưu vào danh sách">{saved.includes(item.id) ? <Check size={17}/> : <Plus size={17}/>}</button>
+            </div>
+          </article>)}
+        </div>
+        {visible.length === 0 && <div className="empty-state"><Clapperboard size={36}/><h3>Chưa có nội dung phù hợp</h3><p>Thử đổi từ khóa hoặc chọn danh mục khác nhé.</p><button className="btn btn-glass" onClick={() => {setQuery("");setShowSaved(false);setActiveCategory("Tất cả");}}>Khám phá nội dung</button></div>}
+      </section>
+
+      <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>
+    </main>
+
+    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · Demo giao diện</span><span>Nội dung mẫu phục vụ thử nghiệm sản phẩm.</span></footer>
+
+    {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
+      <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
+        <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
+        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={sampleVideo}>Trình duyệt không hỗ trợ video.</video></div>
+        <div className="modal-details"><div><span className="section-kicker">HC.CLIP · ĐANG PHÁT DEMO</span><h2>{selected.title}</h2><p className="hero-meta"><span className="match">{selected.match}</span><span>{selected.year}</span><span>{selected.duration}</span><span className="age">{selected.rating}</span></p><p>{selected.description}</p></div>
+          <div className="modal-actions"><button className="round-action" onClick={() => toggleSaved(selected.id)}>{saved.includes(selected.id) ? <Check/> : <Plus/>}</button><button className="round-action"><ThumbsUp/></button></div>
+        </div>
+        <p className="demo-note">Video mẫu minh họa trình phát. Nguồn phim thực tế sẽ được kết nối ở giai đoạn backend.</p>
+      </section>
+    </div>}
+  </div>;
+}
+
+export default App;
