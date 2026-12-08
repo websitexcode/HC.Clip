@@ -117,3 +117,54 @@
  .auth-legal { margin-top: 20px; }
  .auth-page-close { top: 12px; right: 12px; width: 32px; height: 32px; }
 }
+
+
+/* HC.Clip UI refinement: crisp square controls and mixed-orientation video */
+.app-shell button,
+.auth-page button,
+.admin-overlay button {
+  border-radius: 2px !important;
+  border-width: 1px;
+  border-color: rgba(255,255,255,.18);
+}
+.app-shell button:focus-visible,
+.auth-page button:focus-visible,
+.admin-overlay button:focus-visible {
+  outline: 2px solid #e50914;
+  outline-offset: 3px;
+}
+.profile span,
+.brand-mark,
+.auth-brand .brand-mark {
+  border-radius: 2px;
+}
+.save-btn,
+.round-action {
+  border-radius: 2px !important;
+}
+.video-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+  max-height: 76vh;
+  aspect-ratio: auto;
+  overflow: hidden;
+  background: #000;
+}
+.video-stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 76vh;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.poster {
+  aspect-ratio: 16 / 9;
+}
+@media (max-width: 640px) {
+  .video-stage { min-height: 160px; max-height: 70vh; }
+  .video-stage video { max-height: 70vh; }
+}
