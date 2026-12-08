@@ -1,6 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Volume2, X } from "lucide-react";
 import { catalog, categories } from "./data/catalog.js";
+import AuthModal from "./components/AuthModal.jsx";
+import AdminPanel from "./components/AdminPanel.jsx";
+import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
+import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
 const sampleVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
@@ -12,16 +16,66 @@ function App() {
   const [saved, setSaved] = useState([]);
   const [showSaved, setShowSaved] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const featured = catalog[0];
+  const [authOpen, setAuthOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [remoteCatalog, setRemoteCatalog] = useState(null);
+  const [playbackUrl, setPlaybackUrl] = useState("");
+  const [user, setUser] = useState(null);
 
-  const visible = useMemo(() => catalog.filter(item => {
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    async function checkRole() {
+      if (!supabase || !user) { setIsAdmin(false); return; }
+      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      if (alive) setIsAdmin(data?.role === "admin");
+    }
+    checkRole();
+    return () => { alive = false; };
+  }, [user]);
+  const activeCatalog = remoteCatalog?.length ? remoteCatalog : catalog;
+  const featured = activeCatalog[0];
+
+  const visible = useMemo(() => activeCatalog.filter(item => {
     const matchesCategory = activeCategory === "Tất cả" || item.genre === activeCategory;
     const matchesQuery = item.title.toLowerCase().includes(query.toLowerCase());
     const matchesSaved = !showSaved || saved.includes(item.id);
     return matchesCategory && matchesQuery && matchesSaved;
-  }), [activeCategory, query, showSaved, saved]);
+  }), [activeCatalog, activeCategory, query, showSaved, saved]);
 
   const toggleSaved = id => setSaved(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let alive = true;
+    getPublishedVideos().then(async rows => {
+      const mapped = await Promise.all(rows.map(async row => {
+        let image = "";
+        if (row.poster_path) {
+          try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ }
+        }
+        return { ...row, image: image || catalog[0].image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
+      }));
+      if (alive) setRemoteCatalog(mapped);
+    }).catch(() => { if (alive) setRemoteCatalog([]); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setPlaybackUrl("");
+    if (selected?.video_path && isSupabaseConfigured) {
+      getVideoPlaybackUrl(selected.video_path, 1800).then(url => { if (alive) setPlaybackUrl(url); }).catch(() => { if (alive) setPlaybackUrl(""); });
+    }
+    return () => { alive = false; };
+  }, [selected]);
 
   return <div className="app-shell">
     <header className="topbar">
@@ -38,7 +92,8 @@ function App() {
           {searchOpen && <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Tên phim, thể loại..." />}
         </div>
         <button className="icon-btn notification" aria-label="Thông báo"><Bell size={19}/></button>
-        <button className="profile"><span>H</span><ChevronDown size={14}/></button>
+        {isAdmin && <button className="admin-shortcut" onClick={() => setAdminOpen(true)}>Admin</button>}
+        <button className="profile" onClick={() => setAuthOpen(true)} aria-label="Tài khoản"><span>{user?.email?.[0]?.toUpperCase() || "H"}</span><ChevronDown size={14}/></button>
       </div>
     </header>
 
@@ -80,12 +135,14 @@ function App() {
       <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>
     </main>
 
-    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · Demo giao diện</span><span>Nội dung mẫu phục vụ thử nghiệm sản phẩm.</span></footer>
+    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Nội dung mẫu phục vụ thử nghiệm sản phẩm.</span></footer>
 
+    {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => {setUser(null);setIsAdmin(false);}} />}
+    {adminOpen && isAdmin && <AdminPanel onClose={() => setAdminOpen(false)} />}
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
-        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={sampleVideo}>Trình duyệt không hỗ trợ video.</video></div>
+        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={playbackUrl || (selected.video_path ? undefined : sampleVideo)}>Trình duyệt không hỗ trợ video.</video></div>
         <div className="modal-details"><div><span className="section-kicker">HC.CLIP · ĐANG PHÁT DEMO</span><h2>{selected.title}</h2><p className="hero-meta"><span className="match">{selected.match}</span><span>{selected.year}</span><span>{selected.duration}</span><span className="age">{selected.rating}</span></p><p>{selected.description}</p></div>
           <div className="modal-actions"><button className="round-action" onClick={() => toggleSaved(selected.id)}>{saved.includes(selected.id) ? <Check/> : <Plus/>}</button><button className="round-action"><ThumbsUp/></button></div>
         </div>

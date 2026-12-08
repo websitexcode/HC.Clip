@@ -16,6 +16,19 @@ npm run build
 npm run preview
 ```
 
+## Backend foundation (Supabase)
+
+- Email/password sign-up and sign-in UI (requires Supabase environment variables)
+- Role-aware Admin shortcut and Video Studio for creating, editing, publishing, archiving and deleting catalog entries
+- Private video/poster uploads and signed playback URLs
+- Published Supabase catalog is loaded by the home page when configured
+- PostgreSQL schema for profiles, videos, favorites and watch progress
+- Row Level Security policies for public published catalog and admin-only video management
+- Private Storage bucket and signed playback URL helper
+- Setup guide: [docs/backend-setup.md](docs/backend-setup.md)
+
+Configure `.env.local` from `.env.example` and apply the SQL migration before enabling real accounts or media.
+
 ## MVP features
 
 - Responsive dark streaming-style home page
