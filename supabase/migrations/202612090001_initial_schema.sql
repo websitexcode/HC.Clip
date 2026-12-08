@@ -91,11 +91,6 @@ alter table public.watch_progress enable row level security;
 create policy "Profiles are viewable by owner or admin"
   on public.profiles for select
   using (auth.uid() = id or public.is_admin());
-create policy "Users update own profile"
-  on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id and role = (select p.role from public.profiles p where p.id = auth.uid()));
-
 create policy "Published videos are public"
   on public.videos for select
   using (status = 'published' or public.is_admin());
@@ -143,3 +138,13 @@ create policy "Admins delete video assets"
 create policy "Admins read video assets"
   on storage.objects for select
   using (bucket_id = 'video-assets' and public.is_admin());
+create policy "Viewers read published video assets"
+  on storage.objects for select
+  using (
+    bucket_id = 'video-assets'
+    and exists (
+      select 1 from public.videos v
+      where v.status = 'published'
+        and (v.video_path = name or v.poster_path = name)
+    )
+  );
