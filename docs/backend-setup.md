@@ -1,6 +1,6 @@
 # HC.Clip backend setup (Supabase)
 
-HC.Clip is connected to the Supabase project `sidvcjgfdnmspvwwalmj` (Seoul region). The project URL and publishable key are prefilled in `.env.example`; the publishable key is safe for browser use when Row Level Security is enabled. Never put a `service_role` or secret key in a `VITE_*` variable or browser code.
+HC.Clip is live at https://websitexcode.github.io/HC.Clip/ and connected to the Supabase project `sidvcjgfdnmspvwwalmj` (Seoul region). The project URL and publishable key are prefilled in `.env.example`; the publishable key is safe for browser use when Row Level Security is enabled. Never put a `service_role` or secret key in a `VITE_*` variable or browser code.
 
 ## 1. Configure the frontend
 
