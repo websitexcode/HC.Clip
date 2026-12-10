@@ -121,7 +121,8 @@ export default function AdminPanel({ onClose }) {
     } catch (e) { setError(e.message || "Không thể phân tích danh sách URL."); }
     finally { setBusy(false); }
   }
-\n  async function load() {
+
+  async function load() {
     setError("");
     const { data, error: queryError } = await supabase.from("videos")
       .select("id,title,slug,description,poster_path,video_path,genre,release_year,duration_seconds,rating,status,created_at")
