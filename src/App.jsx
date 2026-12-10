@@ -106,10 +106,11 @@ function App() {
 
   const episodeSources = playbackSources.filter(source => source.episode_id === (activeEpisode || null));
   const currentSources = episodeSources.length ? episodeSources : playbackSources.filter(source => !source.episode_id);
-  const currentSource = currentSources[activeSourceIndex] || currentSources[0];
+  const currentSource = currentSources[activeSourceIndex];
   useEffect(() => {
     let alive = true;
     setResolvedSourceUrl("");
+    setPlaybackError("");
     if (!currentSource?.source_url) return () => { alive = false; };
     const raw = currentSource.source_url;
     const resolve = /^https?:\/\//i.test(raw) ? Promise.resolve(raw) : getVideoPlaybackUrl(raw, 1800);
