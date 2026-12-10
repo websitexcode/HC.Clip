@@ -4,7 +4,6 @@ import { supabase } from "../lib/supabase.js";
 import AdminPanel from "./AdminPanel.jsx";
 
 export default function AdminLoginPage({ onBack }) {
-  const telegramWidgetRef = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
