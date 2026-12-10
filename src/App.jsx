@@ -122,7 +122,7 @@ function App() {
     return () => { alive = false; };
   }, [currentSource?.id, currentSource?.source_url]);
   const currentPlaybackUrl = resolvedSourceUrl || playbackUrl;
-  const isHlsSource = currentSource?.source_type === "hls" || /\\.m3u8(?:$|[?#])/i.test(currentPlaybackUrl);
+  const isHlsSource = currentSource?.source_type === "hls" || /\.m3u8(?:$|[?#])/i.test(currentPlaybackUrl);
 
   function advancePlaybackSource() {
     setActiveSourceIndex(index => {
