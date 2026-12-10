@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Film, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
-import { parseExternalCatalog } from "../lib/externalCatalog.js";
+import { parseExternalCatalog, parseSourceUrlList } from "../lib/externalCatalog.js";
 import { reviewSourceUrls } from "../lib/sourceReview.js";
 
 const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
@@ -19,7 +19,7 @@ export default function AdminPanel({ onClose }) {
   const [notice, setNotice] = useState("");
   const [catalogJson, setCatalogJson] = useState("");
   const [bulkUrls, setBulkUrls] = useState("");
-  const [urlReview, setUrlReview] = useState([]);
+  const [urlReview, setUrlReview] = useState([]);\n  const [sourceImport, setSourceImport] = useState("");\n  const [sourceReview, setSourceReview] = useState([]);
 
   function analyzeBulkUrls() {
     const reviewed = reviewSourceUrls(bulkUrls);
@@ -82,7 +82,44 @@ export default function AdminPanel({ onClose }) {
     finally { setBusy(false); }
   }
 
-  async function load() {
+
+  async function importSourceUrls() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { supported, needsReview } = parseSourceUrlList(sourceImport);
+      setSourceReview(needsReview);
+      if (!supported.length) {
+        setNotice(`Không có URL tương thích để nhập. ${needsReview.length} URL cần kiểm tra thủ công.`);
+        return;
+      }
+      let imported = 0;
+      for (const item of supported) {
+        const firstSource = item.sources[0];
+        const video = await createVideo({
+          title: item.title, slug: `${item.slug}-${Date.now().toString(36)}-${imported + 1}`,
+          description: item.description, genre: item.genre, rating: item.rating,
+          status: "draft", poster_path: null, video_path: firstSource.url
+        });
+        try {
+          const { error: sourceError } = await supabase.from("video_sources").insert(
+            item.sources.map((source, priority) => ({
+              video_id: video.id, label: source.label, source_type: source.type,
+              source_url: source.url, priority
+            }))
+          );
+          if (sourceError) throw sourceError;
+          imported += 1;
+        } catch (detailError) {
+          await supabase.from("videos").delete().eq("id", video.id);
+          throw new Error(`Không lưu được nguồn của "${item.title}". Hãy chạy migration SQL trước. Chi tiết: ${detailError.message}`);
+        }
+      }
+      setNotice(`Đã nhập ${imported} video tương thích ở trạng thái bản nháp. ${needsReview.length} URL được giữ lại để kiểm tra thủ công.`);
+      setSourceImport(""); await load();
+    } catch (e) { setError(e.message || "Không thể phân tích danh sách URL."); }
+    finally { setBusy(false); }
+  }
+\n  async function load() {
     setError("");
     const { data, error: queryError } = await supabase.from("videos")
       .select("id,title,slug,description,poster_path,video_path,genre,release_year,duration_seconds,rating,status,created_at")
@@ -146,7 +183,16 @@ export default function AdminPanel({ onClose }) {
         {urlReview.map((item, index) => <div className="admin-row" key={item.url + index}><div className="admin-row-copy"><strong>{item.url}</strong><span>{item.reason}</span></div><span className={item.status === "blocked" ? "url-status blocked" : "url-status review"}>{item.status === "blocked" ? "ĐÃ CHẶN" : item.status === "invalid" ? "KHÔNG HỢP LỆ" : "CHỜ DUYỆT"}</span></div>)}
       </div>}
     </section>
-    <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
+
+    <section className="admin-import"><div className="admin-list-head"><h2>Nhập video từ URL trang</h2><span>URL → SOURCE</span></div>
+      <p>Dán URL trực tiếp MP4/WebM/HLS hoặc trang video từ YouTube, Vimeo, Dailymotion. Hệ thống chỉ nhận link media trực tiếp và đường nhúng chính thức của các nền tảng này. Link website khác không bị quét tự động và sẽ được giữ ở danh sách kiểm tra. Video mới luôn ở bản nháp.</p>
+      <textarea rows="6" value={sourceImport} onChange={e => setSourceImport(e.target.value)} placeholder={"https://cdn.example.com/video.mp4\nhttps://www.youtube.com/watch?v=VIDEO_ID\nhttps://vimeo.com/123456789"} />
+      <button className="admin-secondary" disabled={busy || !sourceImport.trim()} onClick={importSourceUrls}>Nhận diện và nhập URL tương thích</button>
+      {sourceReview.length > 0 && <div className="url-review-results"><strong>{sourceReview.length} URL cần kiểm tra thủ công</strong>
+        {sourceReview.map((item, index) => <div className="admin-row" key={item.url + index}><div className="admin-row-copy"><strong>{item.url}</strong><span>{item.reason}</span></div><span className="url-status review">KIỂM TRA</span></div>)}
+      </div>}
+    </section>
+\n    <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
       {items.length === 0 && <p className="admin-empty">Chưa có video. Hãy tạo nội dung đầu tiên.</p>}
       {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
         {item.status !== "published" ? <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"published")}>Xuất bản</button> : <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"draft")}>Gỡ</button>}
