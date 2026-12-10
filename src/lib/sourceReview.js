@@ -1,7 +1,7 @@
 const CHILD_SAFETY_TERMS = [
   "hoc-sinh", "học-sinh", "cap-3", "cap3", "high-school", "schoolgirl",
   "schoolboy", "student", "teen", "underage", "minor", "child", "kid",
-  "loli", "shota", "preteen", "pedo", "cp"
+  "loli", "shota", "preteen", "pedo"
 ];
 
 export function reviewSourceUrls(input) {
