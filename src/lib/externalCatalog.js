@@ -73,41 +73,41 @@ const DIRECT_MEDIA_EXTENSIONS = new Map([
 ]);
 
 function getExtension(pathname) {
-  const match = pathname.toLowerCase().match(/\\.(mp4|webm|m3u8)$/);
-  return match ? `.${match[1]}` : "";
+  const match = pathname.toLowerCase().match(/\.(mp4|webm|m3u8)$/);
+  return match ? "." + match[1] : "";
 }
 
 function officialEmbed(url) {
-  const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
   let id = "";
   if (host === "youtu.be") id = url.pathname.split("/").filter(Boolean)[0] || "";
   else if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
     if (url.pathname === "/watch") id = url.searchParams.get("v") || "";
-    else if (/^\\/(embed|shorts|live)\\//.test(url.pathname)) id = url.pathname.split("/")[2] || "";
+    else if (/^\/(embed|shorts|live)\//.test(url.pathname)) id = url.pathname.split("/")[2] || "";
   }
   if (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) {
-    return { type: "embed", url: `https://www.youtube-nocookie.com/embed/${id}`, provider: "YouTube" };
+    return { type: "embed", url: "https://www.youtube-nocookie.com/embed/" + id, provider: "YouTube" };
   }
   if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const match = url.pathname.match(/(?:video\\/)?(\\d{6,12})/);
-    if (match) return { type: "embed", url: `https://player.vimeo.com/video/${match[1]}`, provider: "Vimeo" };
+    const match = url.pathname.match(/(?:video\/)?(\d{6,12})/);
+    if (match) return { type: "embed", url: "https://player.vimeo.com/video/" + match[1], provider: "Vimeo" };
   }
   if (host === "dailymotion.com" || host === "dai.ly") {
-    const match = url.pathname.match(/(?:video\\/)?([A-Za-z0-9]+)/);
-    if (match) return { type: "embed", url: `https://www.dailymotion.com/embed/video/${match[1]}`, provider: "Dailymotion" };
+    const match = url.pathname.match(/(?:video\/)?([A-Za-z0-9]+)/);
+    if (match) return { type: "embed", url: "https://www.dailymotion.com/embed/video/" + match[1], provider: "Dailymotion" };
   }
   return null;
 }
 
 export function parseSourceUrlList(input) {
-  const lines = String(input || "").split(/[\\r\\n\\t ,]+/).map(value => value.trim()).filter(Boolean);
+  const lines = String(input || "").split(/[\r\n\t ,]+/).map(value => value.trim()).filter(Boolean);
   const seen = new Set();
   const supported = [];
   const needsReview = [];
   const blockedTerms = ["hoc-sinh", "học-sinh", "cap-3", "cap3", "high-school", "schoolgirl", "schoolboy", "underage", "minor", "child", "kid", "loli", "shota", "preteen", "pedo"];
   for (const raw of lines) {
     let url;
-    try { url = new URL(raw.includes("://") ? raw : `https://${raw}`); } catch {
+    try { url = new URL(raw.includes("://") ? raw : "https://" + raw); } catch {
       needsReview.push({ url: raw, reason: "URL không hợp lệ" }); continue;
     }
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
@@ -116,9 +116,9 @@ export function parseSourceUrlList(input) {
     const normalized = url.href;
     if (seen.has(normalized)) continue;
     seen.add(normalized);
-    const pathAndHost = `${url.hostname}${url.pathname}${url.search}`.toLowerCase();
+    const pathAndHost = (url.hostname + url.pathname + url.search).toLowerCase();
     const flagged = blockedTerms.find(term => pathAndHost.includes(term));
-    if (flagged) { needsReview.push({ url: normalized, reason: `Bị chặn do từ khóa an toàn: ${flagged}` }); continue; }
+    if (flagged) { needsReview.push({ url: normalized, reason: "Bị chặn do từ khóa an toàn: " + flagged }); continue; }
     const extension = getExtension(url.pathname);
     const type = DIRECT_MEDIA_EXTENSIONS.get(extension);
     const embed = officialEmbed(url);
@@ -127,10 +127,12 @@ export function parseSourceUrlList(input) {
       continue;
     }
     const cleanPath = url.pathname.split("/").filter(Boolean).pop() || url.hostname;
-    const title = decodeURIComponent(cleanPath.replace(/\\.(mp4|webm|m3u8)$/i, "").replace(/[-_]+/g, " ")).slice(0, 120) || url.hostname;
+    let title = cleanPath.replace(/\.(mp4|webm|m3u8)$/i, "").replace(/[-_]+/g, " ").slice(0, 120);
+    try { title = decodeURIComponent(title); } catch {}
+    title = title || url.hostname;
+    const slug = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     supported.push({
-      title, slug: title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-      description: `Nhập từ ${embed?.provider || "liên kết media trực tiếp"}; cần xác minh quyền phân phối trước khi xuất bản.`,
+      title, slug, description: "Nhập từ " + (embed?.provider || "liên kết media trực tiếp") + "; cần xác minh quyền phân phối trước khi xuất bản.",
       genre: "Khác", year: "—", duration: "Video", rating: "18+", match: "HC.CLIP", image: "",
       episodes: [], sources: [{ label: embed?.provider || "Nguồn trực tiếp", url: embed?.url || normalized, type: embed?.type || type }]
     });
