@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase.js";
 import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
 import { parseExternalCatalog, parseSourceUrlList } from "../lib/externalCatalog.js";
 import { reviewSourceUrls } from "../lib/sourceReview.js";
+import { fetchProviderCatalog } from "../lib/providerAdapters.js";
 
 const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
 const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -22,11 +23,25 @@ export default function AdminPanel({ onClose }) {
   const [urlReview, setUrlReview] = useState([]);
   const [sourceImport, setSourceImport] = useState("");
   const [sourceReview, setSourceReview] = useState([]);
+  const [providerEndpoint, setProviderEndpoint] = useState("");
+  const [providerResult, setProviderResult] = useState(null);
 
   function analyzeBulkUrls() {
     const reviewed = reviewSourceUrls(bulkUrls);
     setUrlReview(reviewed);
     setNotice(`Đã phân tích ${reviewed.length} URL duy nhất: ${reviewed.filter(x => x.status === "blocked").length} bị chặn, ${reviewed.filter(x => x.status === "review").length} chờ kiểm duyệt.`);
+  }
+
+
+  async function inspectProviderApi() {
+    setBusy(true); setError(""); setNotice(""); setProviderResult(null);
+    try {
+      const result = await fetchProviderCatalog(providerEndpoint, { maxPages: 10 });
+      setProviderResult(result);
+      setCatalogJson(JSON.stringify({ videos: result.videos }, null, 2));
+      setNotice(`Đã đọc ${result.totalFetched} bản ghi qua ${result.pageCount} trang; nhận diện được ${result.videos.length} video có nguồn phát. Hãy kiểm tra JSON rồi bấm nhập danh mục.`);
+    } catch (e) { setError(e.message || "Không đọc được API provider."); }
+    finally { setBusy(false); }
   }
 
   async function importCatalog() {
@@ -194,6 +209,14 @@ export default function AdminPanel({ onClose }) {
       {sourceReview.length > 0 && <div className="url-review-results"><strong>{sourceReview.length} URL cần kiểm tra thủ công</strong>
         {sourceReview.map((item, index) => <div className="admin-row" key={item.url + index}><div className="admin-row-copy"><strong>{item.url}</strong><span>{item.reason}</span></div><span className="url-status review">KIỂM TRA</span></div>)}
       </div>}
+    </section>
+
+
+    <section className="admin-import"><div className="admin-list-head"><h2>Kết nối API của nhà cung cấp</h2><span>PROVIDER ADAPTER</span></div>
+      <p>Dán endpoint API JSON công khai của nhà cung cấp (không phải URL trang phim). Adapter đọc các cấu trúc phổ biến như items/videos/data/results, ánh xạ tiêu đề, poster, danh mục, nguồn MP4/WebM/HLS/embed và tập phim. API phải cho phép CORS từ HC.Clip. Tối đa 10 trang mỗi lần; không gửi cookie, không vượt đăng nhập/DRM và không quét HTML.</p>
+      <input value={providerEndpoint} onChange={e => setProviderEndpoint(e.target.value)} placeholder="https://api.example.com/videos?page=1" />
+      <button className="admin-secondary" disabled={busy || !providerEndpoint.trim()} onClick={inspectProviderApi}>Đọc API và xem trước</button>
+      {providerResult && <p>Đã đọc {providerResult.totalFetched} bản ghi · {providerResult.videos.length} video có nguồn phát · {providerResult.pageCount} trang. Dữ liệu JSON đã đưa xuống khung nhập bên dưới để bạn rà soát trước khi lưu.</p>}
     </section>
 
     <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
