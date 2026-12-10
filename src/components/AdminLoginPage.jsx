@@ -29,6 +29,20 @@ export default function AdminLoginPage({ onBack }) {
   }
 
   useEffect(() => {
+    const container = telegramWidgetRef.current;
+    if (!container) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://telegram.org/js/telegram-widget.js?22";
+    script.setAttribute("data-telegram-login", "HC.Clip_bot");
+    script.setAttribute("data-size", "large");
+    script.setAttribute("data-userpic", "false");
+    script.setAttribute("data-auth-url", "https://sidvcjgfdnmspvwwalmj.supabase.co/functions/v1/telegram-auth");
+    container.appendChild(script);
+    return () => { container.replaceChildren(); };
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     async function restoreSession() {
       if (!supabase) return;
