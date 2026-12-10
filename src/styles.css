@@ -581,3 +581,6 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .admin-telegram-login{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:1px solid #329bd1;background:#142a38;color:#e8f7ff;text-decoration:none;font-size:13px;font-weight:800;transition:background .2s,border-color .2s}
 .admin-telegram-login:hover{background:#193b50;border-color:#59b9ef}
 .admin-telegram-hint{margin:9px 0 0;color:#81727e;font-size:10px;line-height:1.6;text-align:center}
+
+.admin-telegram-widget{display:flex;justify-content:center;min-height:44px;align-items:center;padding:8px;border:1px solid #329bd1;background:#142a38}
+.admin-telegram-widget iframe{max-width:100%}
