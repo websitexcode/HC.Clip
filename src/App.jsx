@@ -4,6 +4,7 @@ import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play,
 import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
+import AdminLoginPage from "./components/AdminLoginPage.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
@@ -34,6 +35,13 @@ function App() {
     catch { return false; }
   });
   const [ageDenied, setAgeDenied] = useState(false);
+  const [adminRoute, setAdminRoute] = useState(() => window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
+
+  useEffect(() => {
+    const syncRoute = () => setAdminRoute(window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
+    window.addEventListener("hashchange", syncRoute);
+    return () => window.removeEventListener("hashchange", syncRoute);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -159,7 +167,7 @@ function App() {
     return () => hls.destroy();
   }, [currentPlaybackUrl, currentSource?.id, currentSource?.source_type, isHlsSource]);
 
-  if (!ageConfirmed) {
+  if (!ageConfirmed && !adminRoute) {
     return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
       <section className="age-gate-card">
         <div className="age-gate-mark">18+</div>
@@ -179,6 +187,8 @@ function App() {
       </section>
     </main>;
   }
+
+  if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />;
 
   return <div className="app-shell">
     <header className="topbar">
@@ -238,7 +248,7 @@ function App() {
       {featured && <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>}
     </main>
 
-    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Chỉ phát nội dung đã được kiểm duyệt và cấp quyền.</span></footer>
+    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Chỉ phát nội dung đã được kiểm duyệt và cấp quyền.</span><a className="footer-admin-link" href="#/admin">Đăng nhập quản trị</a></footer>
 
     {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => {setUser(null);setIsAdmin(false);}} />}
     {adminOpen && isAdmin && <AdminPanel onClose={() => setAdminOpen(false)} />}
