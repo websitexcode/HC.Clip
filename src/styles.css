@@ -575,3 +575,9 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .footer-admin-link{margin-left:auto;color:#ff83bd;font-size:10px;letter-spacing:.6px;text-transform:uppercase}
 .footer-admin-link:hover{color:#fff}
 @media(max-width:520px){.admin-login-screen{padding:18px 14px 62px}.admin-login-card{padding:25px 21px}.admin-login-icon{margin-top:26px}}
+
+.admin-login-divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:#81727e;font-size:10px;letter-spacing:1.5px}
+.admin-login-divider:before,.admin-login-divider:after{content:"";height:1px;flex:1;background:#493346}
+.admin-telegram-login{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border:1px solid #329bd1;background:#142a38;color:#e8f7ff;text-decoration:none;font-size:13px;font-weight:800;transition:background .2s,border-color .2s}
+.admin-telegram-login:hover{background:#193b50;border-color:#59b9ef}
+.admin-telegram-hint{margin:9px 0 0;color:#81727e;font-size:10px;line-height:1.6;text-align:center}
