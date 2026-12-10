@@ -21,7 +21,7 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [remoteCatalog, setRemoteCatalog] = useState(null);
   const [playbackUrl, setPlaybackUrl] = useState("");
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(null);\n  const [progress, setProgress] = useState({});
 
   useEffect(() => {
     if (!supabase) return;
@@ -50,7 +50,32 @@ function App() {
     return matchesCategory && matchesQuery && matchesSaved;
   }), [activeCatalog, activeCategory, query, showSaved, saved]);
 
-  const toggleSaved = id => setSaved(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
+  async function toggleSaved(id) {
+    const wasSaved = saved.includes(id);
+    setSaved(old => wasSaved ? old.filter(x => x !== id) : [...old, id]);
+    if (!supabase || !user || !/^[0-9a-f-]{36}$/i.test(String(id))) return;
+    const result = wasSaved
+      ? await supabase.from("favorites").delete().eq("user_id", user.id).eq("video_id", id)
+      : await supabase.from("favorites").upsert({ user_id: user.id, video_id: id }, { onConflict: "user_id,video_id" });
+    if (result.error) {
+      setSaved(old => wasSaved ? [...old, id] : old.filter(x => x !== id));
+      console.error("Could not sync favorite:", result.error.message);
+    }
+  }
+
+  useEffect(() => {
+    if (!supabase || !user) { setSaved([]); setProgress({}); return; }
+    let alive = true;
+    Promise.all([
+      supabase.from("favorites").select("video_id").eq("user_id", user.id),
+      supabase.from("watch_progress").select("video_id,position_seconds,completed").eq("user_id", user.id)
+    ]).then(([favoritesResult, progressResult]) => {
+      if (!alive) return;
+      if (!favoritesResult.error) setSaved((favoritesResult.data || []).map(row => row.video_id));
+      if (!progressResult.error) setProgress(Object.fromEntries((progressResult.data || []).map(row => [row.video_id, row])));
+    });
+    return () => { alive = false; };
+  }, [user]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -145,7 +170,7 @@ function App() {
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
-        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={playbackUrl || (selected.video_path ? undefined : sampleVideo)}>Trình duyệt không hỗ trợ video.</video></div>
+        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={playbackUrl || (selected.video_path ? undefined : sampleVideo)} onLoadedMetadata={e => { const savedPosition = progress[selected.id]?.position_seconds; if (savedPosition > 5 && savedPosition < e.currentTarget.duration - 5) e.currentTarget.currentTime = savedPosition; }} onPause={async e => { if (!supabase || !user || !/^[0-9a-f-]{36}$/i.test(String(selected.id))) return; const position = Math.floor(e.currentTarget.currentTime || 0); const completed = Number.isFinite(e.currentTarget.duration) && position >= e.currentTarget.duration - 5; const { error } = await supabase.from("watch_progress").upsert({ user_id: user.id, video_id: selected.id, position_seconds: position, completed }, { onConflict: "user_id,video_id" }); if (!error) setProgress(old => ({ ...old, [selected.id]: { position_seconds: position, completed } })); }}>Trình duyệt không hỗ trợ video.</video></div>
         <div className="modal-details"><div><span className="section-kicker">HC.CLIP · ĐANG PHÁT DEMO</span><h2>{selected.title}</h2><p className="hero-meta"><span className="match">{selected.match}</span><span>{selected.year}</span><span>{selected.duration}</span><span className="age">{selected.rating}</span></p><p>{selected.description}</p></div>
           <div className="modal-actions"><button className="round-action" onClick={() => toggleSaved(selected.id)}>{saved.includes(selected.id) ? <Check/> : <Plus/>}</button><button className="round-action"><ThumbsUp/></button></div>
         </div>
