@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck, Send } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import AdminPanel from "./AdminPanel.jsx";
 
@@ -99,6 +99,11 @@ export default function AdminLoginPage({ onBack }) {
         </label>
         <button className="admin-login-submit" disabled={busy || !supabase}><LockKeyhole size={17}/>{busy ? "Đang xác thực..." : "Đăng nhập quản trị"}</button>
       </form>
+      <div className="admin-login-divider"><span>HOẶC</span></div>
+      <a className="admin-telegram-login" href="https://t.me/HC.Clip_bot?start=admin_login" target="_blank" rel="noreferrer">
+        <Send size={18}/> Đăng nhập bằng Telegram
+      </a>
+      <p className="admin-telegram-hint">Mở bot HC.Clip để bắt đầu xác minh tài khoản quản trị.</p>
       {message && <p className={`admin-login-message ${messageType}`} role="alert">{message}</p>}
       <p className="admin-login-note">Quyền truy cập được xác minh trực tiếp bằng vai trò trong Supabase. Không có mật khẩu admin mặc định.</p>
     </section>
