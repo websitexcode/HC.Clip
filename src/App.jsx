@@ -98,6 +98,10 @@ function App() {
       if (!alive) return;
       if (sourceError && sourceError.code !== "42P01") throw sourceError;
       setPlaybackSources(sources || []); setEpisodes(episodeRows || []);
+      // Series without a standalone source open on their first episode.
+      if (!(sources || []).some(source => !source.episode_id) && episodeRows?.length) {
+        setActiveEpisode(episodeRows[0].id);
+      }
       if (!sources?.length && selected.video_path) setPlaybackUrl(/^https?:\/\//i.test(selected.video_path) ? selected.video_path : await getVideoPlaybackUrl(selected.video_path, 1800));
     }
     loadPlayback().catch(() => { if (alive) setPlaybackUrl(""); });
@@ -120,6 +124,19 @@ function App() {
   const currentPlaybackUrl = resolvedSourceUrl || playbackUrl;
   const isHlsSource = currentSource?.source_type === "hls" || /\\.m3u8(?:$|[?#])/i.test(currentPlaybackUrl);
 
+  function advancePlaybackSource() {
+    setActiveSourceIndex(index => {
+      if (index + 1 < currentSources.length) {
+        setPlaybackError("Nguồn phát hiện tại gặp lỗi. HC.Clip đang chuyển sang nguồn dự phòng.");
+        return index + 1;
+      }
+      setPlaybackError(currentSources.length
+        ? "Tất cả nguồn phát của mục này đều không khả dụng. Hãy thử chọn tập hoặc nguồn khác."
+        : "Chưa có nguồn phát khả dụng cho mục này.");
+      return index;
+    });
+  }
+
   useEffect(() => {
     const video = videoElementRef.current;
     if (!video || !currentPlaybackUrl || currentSource?.source_type === "embed") return undefined;
@@ -135,8 +152,7 @@ function App() {
     hls.on(Hls.Events.ERROR, (_event, data) => {
       if (data.fatal) {
         hls.destroy();
-        setPlaybackError("Không thể phát nguồn HLS. Kiểm tra CORS hoặc URL luồng.");
-        setActiveSourceIndex(index => index + 1);
+        advancePlaybackSource();
       }
     });
     return () => hls.destroy();
@@ -230,7 +246,7 @@ function App() {
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
         <div className="video-stage">{currentSource?.source_type === "embed"
           ? <iframe title={selected.title} src={currentPlaybackUrl} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
-          : <video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || (selected.video_path ? undefined : sampleVideo) : undefined} onError={() => { if (!isHlsSource) setActiveSourceIndex(index => index + 1); }}>Trình duyệt không hỗ trợ video.</video>}</div>
+          : <video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || (selected.video_path ? undefined : sampleVideo) : undefined} onError={advancePlaybackSource}>Trình duyệt không hỗ trợ video.</video>}</div>
         {playbackError && <p className="admin-alert error" role="status">{playbackError}</p>}
         {(episodes.length > 0 || currentSources.length > 1) && <div className="player-source-controls">
           {episodes.length > 0 && <label>Tập phim <select value={activeEpisode} onChange={event => { setActiveEpisode(event.target.value); setActiveSourceIndex(0); }}>
