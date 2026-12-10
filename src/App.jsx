@@ -35,10 +35,10 @@ function App() {
     catch { return false; }
   });
   const [ageDenied, setAgeDenied] = useState(false);
-  const [adminRoute, setAdminRoute] = useState(() => window.location.hash === "#/admin");
+  const [adminRoute, setAdminRoute] = useState(() => window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
 
   useEffect(() => {
-    const syncRoute = () => setAdminRoute(window.location.hash === "#/admin");
+    const syncRoute = () => setAdminRoute(window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
   }, []);
@@ -167,7 +167,7 @@ function App() {
     return () => hls.destroy();
   }, [currentPlaybackUrl, currentSource?.id, currentSource?.source_type, isHlsSource]);
 
-  if (!ageConfirmed) {
+  if (!ageConfirmed && !adminRoute) {
     return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
       <section className="age-gate-card">
         <div className="age-gate-mark">18+</div>
