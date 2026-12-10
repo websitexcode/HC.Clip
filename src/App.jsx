@@ -235,7 +235,7 @@ function App() {
         {visible.length === 0 && <div className="empty-state"><Clapperboard size={36}/><h3>Chưa có nội dung phù hợp</h3><p>Thử đổi từ khóa hoặc chọn danh mục khác nhé.</p><button className="btn btn-glass" onClick={() => {setQuery("");setShowSaved(false);setActiveCategory("Tất cả");}}>Khám phá nội dung</button></div>}
       </section>
 
-      {featured && <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>
+      {featured && <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>}
     </main>
 
     <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Chỉ phát nội dung đã được kiểm duyệt và cấp quyền.</span></footer>
