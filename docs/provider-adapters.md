@@ -22,7 +22,7 @@ HC.Clip hỗ trợ adapter JSON công khai ở phía trình duyệt. Trong Admin
 | Nguồn phát | `sources`, `play_urls`, `streams`, `links`; hoặc `url`, `src`, `file`, `play_url`, `video_url` |
 | Tập phim | `episodes`, `parts`, `playlist` |
 
-Nguồn phát có thể là URL dạng chuỗi hoặc object có `url/src/file/play_url/video_url`; loại nguồn nhận diện HLS (.m3u8), WebM, embed/iframe hoặc mặc định MP4.
+Nguồn phát có thể là URL dạng chuỗi hoặc object có `url/src/file/play_url/video_url`; loại nguồn nhận diện HLS (.m3u8), WebM, embed/iframe hoặc MP4 khi có MIME/đuôi tệp rõ ràng. Nguồn không nhận diện được sẽ bị bỏ qua thay vì mặc định coi là MP4. Với HLS, HC.Clip dùng HLS gốc khi trình duyệt hỗ trợ (ví dụ Safari); trình duyệt khác dùng HLS.js. Máy chủ phát vẫn phải cho phép CORS đối với manifest và các segment.
 
 ## Khi nào cần adapter riêng?
 
@@ -35,3 +35,10 @@ Mỗi nhà cung cấp có thể dùng tên trường, cấu trúc JSON, token, p
 - Chỉ kết nối nguồn mà HC.Clip được phép nhúng/phân phối; xác minh tuổi, sự đồng thuận và quy trình gỡ nội dung trước khi xuất bản.
 - Bản ghi nhập vào luôn ở trạng thái draft để quản trị viên kiểm tra poster, metadata và playback.
 - Endpoint phải bật CORS cho GitHub Pages origin của HC.Clip. Nếu không, nhà cung cấp cần cung cấp API chính thức có CORS hoặc backend relay được ủy quyền; không dùng proxy mở.
+
+## Phát HLS
+
+- Trình duyệt hỗ trợ HLS gốc phát trực tiếp bằng HTML video.
+- Trình duyệt Chromium/Firefox dùng `hls.js` khi Media Source Extensions được hỗ trợ.
+- Nếu trình duyệt không hỗ trợ HLS/MSE hoặc server chặn CORS, phát sẽ báo lỗi và thử nguồn dự phòng tiếp theo nếu có.
+- Chất lượng thực tế còn phụ thuộc codec, manifest, segment, CORS và chính sách hotlink của máy chủ nguồn.
