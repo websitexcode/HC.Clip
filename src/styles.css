@@ -522,3 +522,17 @@ button:active,
 }
 /* The product uses crisp square-corner controls throughout. */
 button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !important; }
+
+
+/* Age confirmation gate */
+.age-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,rgba(229,9,20,.18),transparent 55%),#080808;color:#f7f7f7}
+.age-gate-card{width:min(100%,520px);padding:clamp(26px,6vw,48px);border:1px solid rgba(255,255,255,.13);border-radius:20px;background:rgba(20,20,20,.96);box-shadow:0 24px 90px rgba(0,0,0,.55);text-align:center}
+.age-gate-mark{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 24px;border:2px solid #e50914;border-radius:50%;color:#ff3942;font-size:28px;font-weight:800}
+.age-gate-card .section-kicker{color:#ff6269;letter-spacing:2px;font-size:11px;font-weight:800}
+.age-gate-card h1{margin:14px 0;font-family:Manrope,sans-serif;font-size:clamp(26px,5vw,36px);line-height:1.16}
+.age-gate-card p{color:#c7c7c7;line-height:1.65}
+.age-gate-card .age-gate-legal{margin:18px 0;padding:14px;border-radius:10px;background:rgba(255,255,255,.055);font-size:13px}
+.age-gate-continue{width:100%;justify-content:center;margin:8px 0 10px}
+.age-gate-exit{width:100%;padding:13px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:transparent;color:#ddd}
+.age-gate-card small{display:block;margin-top:20px;color:#858585;font-size:11px;line-height:1.5}
+@media(max-width:480px){.age-gate{padding:16px}.age-gate-card{border-radius:16px}}
