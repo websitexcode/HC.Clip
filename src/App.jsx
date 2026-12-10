@@ -21,6 +21,10 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [remoteCatalog, setRemoteCatalog] = useState(null);
   const [playbackUrl, setPlaybackUrl] = useState("");
+  const [playbackSources, setPlaybackSources] = useState([]);
+  const [episodes, setEpisodes] = useState([]);
+  const [activeEpisode, setActiveEpisode] = useState("");
+  const [activeSourceIndex, setActiveSourceIndex] = useState(0);
   const [user, setUser] = useState(null);
   const [ageConfirmed, setAgeConfirmed] = useState(() => {
     try { return window.localStorage.getItem("hcclip-age-confirmed") === "yes"; }
@@ -76,14 +80,30 @@ function App() {
 
   useEffect(() => {
     let alive = true;
-    setPlaybackUrl("");
-    if (selected?.video_path && /^https?:\/\//i.test(selected.video_path)) {
-      setPlaybackUrl(selected.video_path);
-    } else if (selected?.video_path && isSupabaseConfigured) {
-      getVideoPlaybackUrl(selected.video_path, 1800).then(url => { if (alive) setPlaybackUrl(url); }).catch(() => { if (alive) setPlaybackUrl(""); });
+    setPlaybackUrl(""); setPlaybackSources([]); setEpisodes([]);
+    setActiveEpisode(""); setActiveSourceIndex(0);
+    async function loadPlayback() {
+      if (!selected?.id || !isSupabaseConfigured) {
+        if (selected?.video_path) setPlaybackUrl(/^https?:\/\//i.test(selected.video_path) ? selected.video_path : await getVideoPlaybackUrl(selected.video_path, 1800));
+        return;
+      }
+      const [{ data: sources, error: sourceError }, { data: episodeRows }] = await Promise.all([
+        supabase.from("video_sources").select("id,label,source_type,source_url,priority,episode_id").eq("video_id", selected.id).eq("is_active", true).order("priority"),
+        supabase.from("video_episodes").select("id,title,episode_number").eq("video_id", selected.id).order("episode_number")
+      ]);
+      if (!alive) return;
+      if (sourceError && sourceError.code !== "42P01") throw sourceError;
+      setPlaybackSources(sources || []); setEpisodes(episodeRows || []);
+      if (!sources?.length && selected.video_path) setPlaybackUrl(/^https?:\/\//i.test(selected.video_path) ? selected.video_path : await getVideoPlaybackUrl(selected.video_path, 1800));
     }
+    loadPlayback().catch(() => { if (alive) setPlaybackUrl(""); });
     return () => { alive = false; };
   }, [selected]);
+
+  const episodeSources = playbackSources.filter(source => source.episode_id === (activeEpisode || null));
+  const currentSources = episodeSources.length ? episodeSources : playbackSources.filter(source => !source.episode_id);
+  const currentSource = currentSources[activeSourceIndex] || currentSources[0];
+  const currentPlaybackUrl = currentSource?.source_url || playbackUrl;
 
   if (!ageConfirmed) {
     return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
@@ -171,7 +191,17 @@ function App() {
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
-        <div className="video-stage"><video controls autoPlay playsInline poster={selected.image} src={playbackUrl || (selected.video_path ? undefined : sampleVideo)}>Trình duyệt không hỗ trợ video.</video></div>
+        <div className="video-stage">{currentSource?.source_type === "embed"
+          ? <iframe title={selected.title} src={currentPlaybackUrl} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
+          : <video key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={currentPlaybackUrl || (selected.video_path ? undefined : sampleVideo)} onError={() => setActiveSourceIndex(index => index + 1)}>Trình duyệt không hỗ trợ video.</video>}</div>
+        {(episodes.length > 0 || currentSources.length > 1) && <div className="player-source-controls">
+          {episodes.length > 0 && <label>Tập phim <select value={activeEpisode} onChange={event => { setActiveEpisode(event.target.value); setActiveSourceIndex(0); }}>
+            <option value="">Nguồn phim chính</option>{episodes.map(episode => <option key={episode.id} value={episode.id}>Tập {episode.episode_number}: {episode.title}</option>)}
+          </select></label>}
+          {currentSources.length > 1 && <label>Nguồn phát <select value={String(activeSourceIndex)} onChange={event => setActiveSourceIndex(Number(event.target.value))}>
+            {currentSources.map((source, index) => <option key={source.id} value={index}>{source.label} · {source.source_type.toUpperCase()}</option>)}
+          </select></label>}
+        </div>}
         <div className="modal-details"><div><span className="section-kicker">HC.CLIP · ĐANG PHÁT DEMO</span><h2>{selected.title}</h2><p className="hero-meta"><span className="match">{selected.match}</span><span>{selected.year}</span><span>{selected.duration}</span><span className="age">{selected.rating}</span></p><p>{selected.description}</p></div>
           <div className="modal-actions"><button className="round-action" onClick={() => toggleSaved(selected.id)}>{saved.includes(selected.id) ? <Check/> : <Plus/>}</button><button className="round-action"><ThumbsUp/></button></div>
         </div>
