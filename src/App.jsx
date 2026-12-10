@@ -7,7 +7,6 @@ import AdminPanel from "./components/AdminPanel.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
-const sampleVideo = "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
 function App() {
   const [activeCategory, setActiveCategory] = useState("Tất cả");
@@ -53,8 +52,8 @@ function App() {
     checkRole();
     return () => { alive = false; };
   }, [user]);
-  const activeCatalog = remoteCatalog?.length ? remoteCatalog : catalog;
-  const featured = activeCatalog[0];
+  const activeCatalog = remoteCatalog === null ? catalog : remoteCatalog;
+  const featured = activeCatalog[0] || null;
 
   const visible = useMemo(() => activeCatalog.filter(item => {
     const matchesCategory = activeCategory === "Tất cả" || item.genre === activeCategory;
@@ -107,6 +106,8 @@ function App() {
     loadPlayback().catch(() => { if (alive) setPlaybackUrl(""); });
     return () => { alive = false; };
   }, [selected]);
+
+  useEffect(() => { setActiveSourceIndex(0); }, [activeEpisode]);
 
   const episodeSources = playbackSources.filter(source => source.episode_id === (activeEpisode || null));
   const currentSources = episodeSources.length ? episodeSources : playbackSources.filter(source => !source.episode_id);
@@ -200,7 +201,7 @@ function App() {
     </header>
 
     <main>
-      {!showSaved && !query && activeCategory === "Tất cả" && <section className="hero" style={{backgroundImage: `linear-gradient(90deg, #090909 0%, rgba(9,9,9,.78) 38%, rgba(9,9,9,.12) 78%), linear-gradient(0deg, #090909 0%, transparent 38%), url(${featured.image})`}}>
+      {featured && !showSaved && !query && activeCategory === "Tất cả" && <section className="hero" style={{backgroundImage: `linear-gradient(90deg, #090909 0%, rgba(9,9,9,.78) 38%, rgba(9,9,9,.12) 78%), linear-gradient(0deg, #090909 0%, transparent 38%), url(${featured.image})`}}>
         <div className="hero-content">
           <div className="eyebrow"><Sparkles size={14}/> HC.CLIP ORIGINAL</div>
           <div className="hero-kicker">PHIM NỔI BẬT</div>
@@ -234,10 +235,10 @@ function App() {
         {visible.length === 0 && <div className="empty-state"><Clapperboard size={36}/><h3>Chưa có nội dung phù hợp</h3><p>Thử đổi từ khóa hoặc chọn danh mục khác nhé.</p><button className="btn btn-glass" onClick={() => {setQuery("");setShowSaved(false);setActiveCategory("Tất cả");}}>Khám phá nội dung</button></div>}
       </section>
 
-      <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>
+      {featured && <section className="feature-band"><div className="feature-icon"><Clapperboard size={24}/></div><div><span>TRẢI NGHIỆM HC.CLIP</span><h2>Một thế giới video. Một nơi để khám phá.</h2><p>Giao diện xem video được thiết kế cho mọi màn hình.</p></div><button onClick={() => setSelected(featured)}>Khám phá <ChevronRight size={16}/></button></section>}
     </main>
 
-    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Nội dung mẫu phục vụ thử nghiệm sản phẩm.</span></footer>
+    <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Chỉ phát nội dung đã được kiểm duyệt và cấp quyền.</span></footer>
 
     {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => {setUser(null);setIsAdmin(false);}} />}
     {adminOpen && isAdmin && <AdminPanel onClose={() => setAdminOpen(false)} />}
@@ -246,7 +247,7 @@ function App() {
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
         <div className="video-stage">{currentSource?.source_type === "embed"
           ? <iframe title={selected.title} src={currentPlaybackUrl} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
-          : <video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || (selected.video_path ? undefined : sampleVideo) : undefined} onError={advancePlaybackSource}>Trình duyệt không hỗ trợ video.</video>}</div>
+          : <video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || undefined : undefined} onError={advancePlaybackSource}>Trình duyệt không hỗ trợ video.</video>}</div>
         {playbackError && <p className="admin-alert error" role="status">{playbackError}</p>}
         {(episodes.length > 0 || currentSources.length > 1) && <div className="player-source-controls">
           {episodes.length > 0 && <label>Tập phim <select value={activeEpisode} onChange={event => { setActiveEpisode(event.target.value); setActiveSourceIndex(0); }}>
