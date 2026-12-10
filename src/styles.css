@@ -547,3 +547,31 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .url-status{flex-shrink:0;font-size:10px;font-weight:800;letter-spacing:.5px}
 .url-status.blocked{color:#ff6269}
 .url-status.review{color:#e6c36a}
+
+
+/* Dedicated admin login route */
+.admin-login-screen{min-height:100svh;display:grid;place-items:center;padding:28px 18px 70px;position:relative;background:radial-gradient(ellipse at 50% 25%,#4b193655,transparent 52%),#09080c;color:#f8f2f7}
+.admin-login-card{width:min(100%,470px);padding:clamp(26px,5vw,46px);border:1px solid #56364b;background:linear-gradient(145deg,#171019,#0f0c12);box-shadow:0 28px 100px #000b}
+.admin-login-back{display:flex;align-items:center;gap:8px;margin:0 0 30px;padding:0;border:0!important;background:transparent;color:#bcaaba;font-size:12px}
+.admin-login-brand{display:flex;align-items:center;gap:9px;font:800 18px Manrope,sans-serif;letter-spacing:2px}
+.admin-login-brand span{padding:7px 9px;background:#ff4fa3;color:#1b0b14}
+.admin-login-icon{display:grid;place-items:center;width:54px;height:54px;margin:34px 0 20px;border:1px solid #78415f;background:#32172a;color:#ff83bd}
+.admin-login-card .section-kicker{color:#ff83bd;font-size:10px;letter-spacing:1.8px}
+.admin-login-card h1{margin:9px 0;font:800 clamp(28px,5vw,36px)/1.15 Manrope,sans-serif;letter-spacing:-1px}
+.admin-login-subtitle{margin:0;color:#a99aa7;font-size:13px;line-height:1.7}
+.admin-login-card form{display:grid;gap:17px;margin-top:28px}
+.admin-login-card form label{display:grid;gap:8px;color:#e1d4de;font-size:12px;font-weight:700}
+.admin-login-card form input{width:100%;min-width:0;padding:14px 13px;border:1px solid #493346;background:#171119;color:#fff;font:inherit;font-size:13px;outline:none}
+.admin-login-card form input:focus{border-color:#ff4fa3;box-shadow:0 0 0 2px #ff4fa322}
+.admin-login-password{display:flex;align-items:center;border:1px solid #493346;background:#171119}
+.admin-login-password:focus-within{border-color:#ff4fa3;box-shadow:0 0 0 2px #ff4fa322}
+.admin-login-password input{border:0!important;background:transparent!important;box-shadow:none!important}
+.admin-login-password button{display:grid;place-items:center;padding:10px 13px;border:0!important;background:transparent;color:#bcaaba}
+.admin-login-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:4px;border:1px solid #ff4fa3!important;background:#ff4fa3;color:#1b0b14;font-weight:800;letter-spacing:.3px}
+.admin-login-submit:disabled{opacity:.55;cursor:not-allowed}
+.admin-login-message{padding:12px;border:1px solid #85404d;background:#2b1119;color:#ffc0c9;font-size:12px;line-height:1.6}
+.admin-login-note{margin:22px 0 0;color:#796b77;font-size:10px;line-height:1.7}
+.admin-login-footer{position:absolute;bottom:20px;color:#786b76;font-size:9px;letter-spacing:2px}
+.footer-admin-link{margin-left:auto;color:#ff83bd;font-size:10px;letter-spacing:.6px;text-transform:uppercase}
+.footer-admin-link:hover{color:#fff}
+@media(max-width:520px){.admin-login-screen{padding:18px 14px 62px}.admin-login-card{padding:25px 21px}.admin-login-icon{margin-top:26px}}
