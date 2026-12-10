@@ -77,7 +77,7 @@ function App() {
   useEffect(() => {
     let alive = true;
     setPlaybackUrl("");
-    if (selected?.video_path && /^https?:\\/\\//i.test(selected.video_path)) {
+    if (selected?.video_path && /^https?:\/\//i.test(selected.video_path)) {
       setPlaybackUrl(selected.video_path);
     } else if (selected?.video_path && isSupabaseConfigured) {
       getVideoPlaybackUrl(selected.video_path, 1800).then(url => { if (alive) setPlaybackUrl(url); }).catch(() => { if (alive) setPlaybackUrl(""); });
