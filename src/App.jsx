@@ -25,6 +25,7 @@ function App() {
   const [episodes, setEpisodes] = useState([]);
   const [activeEpisode, setActiveEpisode] = useState("");
   const [activeSourceIndex, setActiveSourceIndex] = useState(0);
+  const [resolvedSourceUrl, setResolvedSourceUrl] = useState("");
   const [user, setUser] = useState(null);
   const [ageConfirmed, setAgeConfirmed] = useState(() => {
     try { return window.localStorage.getItem("hcclip-age-confirmed") === "yes"; }
@@ -103,7 +104,16 @@ function App() {
   const episodeSources = playbackSources.filter(source => source.episode_id === (activeEpisode || null));
   const currentSources = episodeSources.length ? episodeSources : playbackSources.filter(source => !source.episode_id);
   const currentSource = currentSources[activeSourceIndex] || currentSources[0];
-  const currentPlaybackUrl = currentSource?.source_url || playbackUrl;
+  useEffect(() => {
+    let alive = true;
+    setResolvedSourceUrl("");
+    if (!currentSource?.source_url) return () => { alive = false; };
+    const raw = currentSource.source_url;
+    const resolve = /^https?:\/\//i.test(raw) ? Promise.resolve(raw) : getVideoPlaybackUrl(raw, 1800);
+    resolve.then(url => { if (alive) setResolvedSourceUrl(url); }).catch(() => { if (alive) setResolvedSourceUrl(""); });
+    return () => { alive = false; };
+  }, [currentSource?.id, currentSource?.source_url]);
+  const currentPlaybackUrl = resolvedSourceUrl || playbackUrl;
 
   if (!ageConfirmed) {
     return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
