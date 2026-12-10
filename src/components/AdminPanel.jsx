@@ -3,6 +3,7 @@ import { ArrowLeft, Film, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "luc
 import { supabase } from "../lib/supabase.js";
 import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
 import { parseExternalCatalog } from "../lib/externalCatalog.js";
+import { reviewSourceUrls } from "../lib/sourceReview.js";
 
 const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
 const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -17,6 +18,14 @@ export default function AdminPanel({ onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [catalogJson, setCatalogJson] = useState("");
+  const [bulkUrls, setBulkUrls] = useState("");
+  const [urlReview, setUrlReview] = useState([]);
+
+  function analyzeBulkUrls() {
+    const reviewed = reviewSourceUrls(bulkUrls);
+    setUrlReview(reviewed);
+    setNotice(`Đã phân tích ${reviewed.length} URL duy nhất: ${reviewed.filter(x => x.status === "blocked").length} bị chặn, ${reviewed.filter(x => x.status === "review").length} chờ kiểm duyệt.`);
+  }
 
   async function importCatalog() {
     setBusy(true); setError(""); setNotice("");
@@ -93,6 +102,15 @@ export default function AdminPanel({ onClose }) {
     <header className="admin-header"><div><button className="admin-back" onClick={onClose}><ArrowLeft size={17}/> Quay lại HC.Clip</button><p className="section-kicker">QUẢN TRỊ NỘI DUNG</p><h1>Video Studio</h1></div><button className="modal-close admin-close" onClick={onClose} aria-label="Đóng"><X/></button></header>
     <div className="admin-stats"><div><Film/><strong>{items.length}</strong><span>Tổng video</span></div><div><strong>{items.filter(v => v.status === "published").length}</strong><span>Đã xuất bản</span></div><div><strong>{items.filter(v => v.status === "draft").length}</strong><span>Bản nháp</span></div></div>
     {(error || notice) && <p className={error ? "admin-alert error" : "admin-alert"}>{error || notice}</p>}
+    <section className="admin-import"><div className="admin-list-head"><h2>Kiểm tra hàng loạt URL</h2><span>URL REVIEW</span></div>
+      <p>Dán URL, mỗi dòng một địa chỉ. Hệ thống loại trùng và chặn URL có từ khóa liên quan trẻ vị thành niên. URL còn lại vẫn phải được kiểm tra thủ công về nội dung, độ tuổi và quyền nhúng/phân phối; công cụ không tự thu thập trang bên ngoài.</p>
+      <textarea rows="5" value={bulkUrls} onChange={e => setBulkUrls(e.target.value)} placeholder={"https://example.com/video/123\nhttps://example.org/embed/456"} />
+      <button className="admin-secondary" disabled={!bulkUrls.trim()} onClick={analyzeBulkUrls}>Phân tích danh sách URL</button>
+      {urlReview.length > 0 && <div className="url-review-results">
+        <div className="admin-stats"><div><strong>{urlReview.length}</strong><span>URL duy nhất</span></div><div><strong>{urlReview.filter(x => x.status === "blocked").length}</strong><span>Bị chặn</span></div><div><strong>{urlReview.filter(x => x.status === "review").length}</strong><span>Chờ duyệt</span></div></div>
+        {urlReview.map((item, index) => <div className="admin-row" key={item.url + index}><div className="admin-row-copy"><strong>{item.url}</strong><span>{item.reason}</span></div><span className={item.status === "blocked" ? "url-status blocked" : "url-status review"}>{item.status === "blocked" ? "ĐÃ CHẶN" : item.status === "invalid" ? "KHÔNG HỢP LỆ" : "CHỜ DUYỆT"}</span></div>)}
+      </div>}
+    </section>
     <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
       {items.length === 0 && <p className="admin-empty">Chưa có video. Hãy tạo nội dung đầu tiên.</p>}
       {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
