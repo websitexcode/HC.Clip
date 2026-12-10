@@ -22,6 +22,11 @@ function App() {
   const [remoteCatalog, setRemoteCatalog] = useState(null);
   const [playbackUrl, setPlaybackUrl] = useState("");
   const [user, setUser] = useState(null);
+  const [ageConfirmed, setAgeConfirmed] = useState(() => {
+    try { return window.localStorage.getItem("hcclip-age-confirmed") === "yes"; }
+    catch { return false; }
+  });
+  const [ageDenied, setAgeDenied] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -79,6 +84,27 @@ function App() {
     }
     return () => { alive = false; };
   }, [selected]);
+
+  if (!ageConfirmed) {
+    return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+      <section className="age-gate-card">
+        <div className="age-gate-mark">18+</div>
+        <p className="section-kicker">HC.CLIP · AGE RESTRICTED</p>
+        <h1 id="age-gate-title">{ageDenied ? "Bạn không thể truy cập HC.Clip" : "Nội dung chỉ dành cho người trưởng thành"}</h1>
+        <p>{ageDenied
+          ? "HC.Clip không cho phép người dưới 18 tuổi truy cập. Vui lòng đóng trang này."
+          : "Trang web chỉ dành cho người từ đủ 18 tuổi trở lên. Người dưới 18 tuổi không được phép truy cập, đăng ký hoặc sử dụng dịch vụ."}</p>
+        {!ageDenied && <><p className="age-gate-legal">Khi tiếp tục, bạn xác nhận mình đã đủ 18 tuổi và đồng ý tuân thủ điều khoản sử dụng cùng quy định pháp luật hiện hành.</p>
+          <button className="btn btn-light age-gate-continue" onClick={() => {
+            try { window.localStorage.setItem("hcclip-age-confirmed", "yes"); } catch {}
+            setAgeConfirmed(true);
+          }}>Tôi đã đủ 18 tuổi – Tiếp tục</button>
+          <button className="age-gate-exit" onClick={() => setAgeDenied(true)}>Tôi chưa đủ 18 tuổi – Thoát</button>
+        </>}
+        <small>Thông báo xác nhận độ tuổi không thay thế biện pháp xác minh tuổi theo yêu cầu pháp luật.</small>
+      </section>
+    </main>;
+  }
 
   return <div className="app-shell">
     <header className="topbar">
