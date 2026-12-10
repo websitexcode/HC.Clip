@@ -6,17 +6,17 @@ const CHILD_SAFETY_TERMS = [
 
 function classifyMediaUrl(url) {
   const path = url.pathname.toLowerCase();
-  if (/\\.mp4$/.test(path)) return "mp4";
-  if (/\\.webm$/.test(path)) return "webm";
-  if (/\\.m3u8$/.test(path)) return "hls";
-  const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+  if (/\.mp4$/.test(path)) return "mp4";
+  if (/\.webm$/.test(path)) return "webm";
+  if (/\.m3u8$/.test(path)) return "hls";
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
   if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com" || host === "youtu.be" ||
       host === "vimeo.com" || host === "player.vimeo.com" || host === "dailymotion.com" || host === "dai.ly") return "official-embed";
   return "movie-page-or-unknown";
 }
 
 export function reviewSourceUrls(input) {
-  const lines = String(input || "").split(/[\\r\\n\\t ,]+/).map(value => value.trim()).filter(Boolean);
+  const lines = String(input || "").split(/[\r\n\t ,]+/).map(value => value.trim()).filter(Boolean);
   const unique = new Map();
   for (const raw of lines) {
     let parsed; try { parsed = new URL(raw.includes("://") ? raw : `https://${raw}`); } catch {
