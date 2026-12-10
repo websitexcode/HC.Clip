@@ -59,7 +59,8 @@ function App() {
       const mapped = await Promise.all(rows.map(async row => {
         let image = "";
         if (row.poster_path) {
-          try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ }
+          if (/^https?:\\/\\//i.test(row.poster_path)) image = row.poster_path;
+          else { try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ } }
         }
         return { ...row, image: image || catalog[0].image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
       }));
@@ -71,7 +72,9 @@ function App() {
   useEffect(() => {
     let alive = true;
     setPlaybackUrl("");
-    if (selected?.video_path && isSupabaseConfigured) {
+    if (selected?.video_path && /^https?:\\/\\//i.test(selected.video_path)) {
+      setPlaybackUrl(selected.video_path);
+    } else if (selected?.video_path && isSupabaseConfigured) {
       getVideoPlaybackUrl(selected.video_path, 1800).then(url => { if (alive) setPlaybackUrl(url); }).catch(() => { if (alive) setPlaybackUrl(""); });
     }
     return () => { alive = false; };
