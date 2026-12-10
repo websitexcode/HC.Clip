@@ -19,7 +19,9 @@ export default function AdminPanel({ onClose }) {
   const [notice, setNotice] = useState("");
   const [catalogJson, setCatalogJson] = useState("");
   const [bulkUrls, setBulkUrls] = useState("");
-  const [urlReview, setUrlReview] = useState([]);\n  const [sourceImport, setSourceImport] = useState("");\n  const [sourceReview, setSourceReview] = useState([]);
+  const [urlReview, setUrlReview] = useState([]);
+  const [sourceImport, setSourceImport] = useState("");
+  const [sourceReview, setSourceReview] = useState([]);
 
   function analyzeBulkUrls() {
     const reviewed = reviewSourceUrls(bulkUrls);
@@ -192,7 +194,8 @@ export default function AdminPanel({ onClose }) {
         {sourceReview.map((item, index) => <div className="admin-row" key={item.url + index}><div className="admin-row-copy"><strong>{item.url}</strong><span>{item.reason}</span></div><span className="url-status review">KIỂM TRA</span></div>)}
       </div>}
     </section>
-\n    <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
+
+    <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
       {items.length === 0 && <p className="admin-empty">Chưa có video. Hãy tạo nội dung đầu tiên.</p>}
       {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
         {item.status !== "published" ? <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"published")}>Xuất bản</button> : <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"draft")}>Gỡ</button>}
