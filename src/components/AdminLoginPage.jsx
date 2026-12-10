@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import AdminPanel from "./AdminPanel.jsx";
@@ -29,19 +29,7 @@ export default function AdminLoginPage({ onBack }) {
     return allowed;
   }
 
-  useEffect(() => {
-    const container = telegramWidgetRef.current;
-    if (!container) return;
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://telegram.org/js/telegram-widget.js?22";
-    script.setAttribute("data-telegram-login", "HC.Clip_bot");
-    script.setAttribute("data-size", "large");
-    script.setAttribute("data-userpic", "false");
-    script.setAttribute("data-auth-url", "https://sidvcjgfdnmspvwwalmj.supabase.co/functions/v1/telegram-auth");
-    container.appendChild(script);
-    return () => { container.replaceChildren(); };
-  }, []);
+
 
   useEffect(() => {
     let alive = true;
@@ -115,7 +103,7 @@ export default function AdminLoginPage({ onBack }) {
         <button className="admin-login-submit" disabled={busy || !supabase}><LockKeyhole size={17}/>{busy ? "Đang xác thực..." : "Đăng nhập quản trị"}</button>
       </form>
       <div className="admin-login-divider"><span>HOẶC</span></div>
-      <div className="admin-telegram-widget" ref={telegramWidgetRef} />
+      <a className="admin-login-submit admin-telegram-login-link" href="https://sidvcjgfdnmspvwwalmj.supabase.co/functions/v1/telegram-auth"><span>◉</span> Đăng nhập bằng Telegram</a>
       <p className="admin-telegram-hint">Xác minh trực tiếp bằng Telegram. Chỉ Telegram ID quản trị được phép truy cập.</p>
       {message && <p className={`admin-login-message ${messageType}`} role="alert">{message}</p>}
       <p className="admin-login-note">Quyền truy cập được xác minh trực tiếp bằng vai trò trong Supabase. Không có mật khẩu admin mặc định.</p>
