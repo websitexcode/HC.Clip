@@ -77,12 +77,6 @@ export default function AdminLoginPage({ onBack }) {
     }
   }
 
-  async function signOutAndBack() {
-    if (supabase) await supabase.auth.signOut();
-    setAuthorized(false);
-    onBack();
-  }
-
   if (authorized) return <AdminPanel onClose={onBack} />;
 
   return <main className="admin-login-screen">
