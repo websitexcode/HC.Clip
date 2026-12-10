@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Film, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
+import { parseExternalCatalog } from "../lib/externalCatalog.js";
 
 const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
 const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -15,6 +16,27 @@ export default function AdminPanel({ onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [catalogJson, setCatalogJson] = useState("");
+
+  async function importCatalog() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const records = parseExternalCatalog(catalogJson);
+      if (!records.length) throw new Error("Tệp JSON không có video để nhập.");
+      for (const item of records) {
+        const stream = item.sources[0];
+        await createVideo({
+          title: item.title, slug: item.slug, description: item.description,
+          genre: item.genre, release_year: Number(item.year) || null,
+          rating: item.rating, status: "draft", poster_path: item.image || null,
+          video_path: stream?.url || null
+        });
+      }
+      setNotice(`Đã nhập ${records.length} video ở trạng thái bản nháp. Kiểm tra nguồn và quyền phân phối trước khi xuất bản.`);
+      setCatalogJson(""); await load();
+    } catch (e) { setError(e.message || "Không thể nhập danh mục JSON."); }
+    finally { setBusy(false); }
+  }
 
   async function load() {
     setError("");
@@ -71,7 +93,7 @@ export default function AdminPanel({ onClose }) {
     <header className="admin-header"><div><button className="admin-back" onClick={onClose}><ArrowLeft size={17}/> Quay lại HC.Clip</button><p className="section-kicker">QUẢN TRỊ NỘI DUNG</p><h1>Video Studio</h1></div><button className="modal-close admin-close" onClick={onClose} aria-label="Đóng"><X/></button></header>
     <div className="admin-stats"><div><Film/><strong>{items.length}</strong><span>Tổng video</span></div><div><strong>{items.filter(v => v.status === "published").length}</strong><span>Đã xuất bản</span></div><div><strong>{items.filter(v => v.status === "draft").length}</strong><span>Bản nháp</span></div></div>
     {(error || notice) && <p className={error ? "admin-alert error" : "admin-alert"}>{error || notice}</p>}
-    <div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
+    <section className="admin-import"><div className="admin-list-head"><h2>Nhập danh mục JSON</h2><span>JSON</span></div><p>Dán danh sách video theo định dạng HC.Clip. Các mục nhập sẽ ở trạng thái bản nháp.</p><textarea rows="7" value={catalogJson} onChange={e => setCatalogJson(e.target.value)} placeholder={'{"videos":[{"title":"Tên video","poster":"https://...","sources":[{"url":"https://...mp4","type":"mp4"}]}]}'} /><button className="admin-secondary" disabled={busy || !catalogJson.trim()} onClick={importCatalog}>Kiểm tra và nhập JSON</button></section><div className="admin-layout"><section className="admin-list"><div className="admin-list-head"><h2>Thư viện video</h2><button className="admin-secondary" onClick={load}><RefreshCw size={15}/> Làm mới</button></div>
       {items.length === 0 && <p className="admin-empty">Chưa có video. Hãy tạo nội dung đầu tiên.</p>}
       {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
         {item.status !== "published" ? <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"published")}>Xuất bản</button> : <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"draft")}>Gỡ</button>}
