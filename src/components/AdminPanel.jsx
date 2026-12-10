@@ -32,16 +32,51 @@ export default function AdminPanel({ onClose }) {
     try {
       const records = parseExternalCatalog(catalogJson);
       if (!records.length) throw new Error("Tệp JSON không có video để nhập.");
+      let imported = 0;
       for (const item of records) {
-        const stream = item.sources[0];
-        await createVideo({
+        const firstSource = item.sources[0] || item.episodes.flatMap(ep => ep.sources)[0];
+        const video = await createVideo({
           title: item.title, slug: item.slug, description: item.description,
           genre: item.genre, release_year: Number(item.year) || null,
           rating: item.rating, status: "draft", poster_path: item.image || null,
-          video_path: stream?.url || null
+          video_path: firstSource?.url || null
         });
+        try {
+          if (item.sources.length) {
+            const { error: sourceError } = await supabase.from("video_sources").insert(
+              item.sources.map((source, priority) => ({
+                video_id: video.id, label: source.label, source_type: source.type,
+                source_url: source.url, priority
+              }))
+            );
+            if (sourceError) throw sourceError;
+          }
+          for (const [episodeIndex, episode] of item.episodes.entries()) {
+            const { data: savedEpisode, error: episodeError } = await supabase
+              .from("video_episodes")
+              .insert({
+                video_id: video.id, title: episode.title,
+                episode_number: episode.episode_number || episodeIndex + 1,
+                description: episode.description, poster_path: episode.poster || null
+              }).select("id").single();
+            if (episodeError) throw episodeError;
+            if (episode.sources.length) {
+              const { error: episodeSourceError } = await supabase.from("video_sources").insert(
+                episode.sources.map((source, priority) => ({
+                  video_id: video.id, episode_id: savedEpisode.id, label: source.label,
+                  source_type: source.type, source_url: source.url, priority
+                }))
+              );
+              if (episodeSourceError) throw episodeSourceError;
+            }
+          }
+          imported += 1;
+        } catch (detailError) {
+          await supabase.from("videos").delete().eq("id", video.id);
+          throw new Error(`Không lưu được nguồn/tập của "${item.title}". Hãy chạy migration SQL trước. Chi tiết: ${detailError.message}`);
+        }
       }
-      setNotice(`Đã nhập ${records.length} video ở trạng thái bản nháp. Kiểm tra nguồn và quyền phân phối trước khi xuất bản.`);
+      setNotice(`Đã nhập ${imported} video cùng toàn bộ nguồn dự phòng và tập phim ở trạng thái bản nháp. Kiểm tra quyền phân phối trước khi xuất bản.`);
       setCatalogJson(""); await load();
     } catch (e) { setError(e.message || "Không thể nhập danh mục JSON."); }
     finally { setBusy(false); }
