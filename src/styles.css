@@ -678,3 +678,90 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .telegram-import-row small{font-size:10px;line-height:1.45}
 .telegram-import-row small.success{color:#79d9a3}
 .telegram-import-row small.error{color:#ff9c9c}
+
+
+/* Telegram bot control dashboard */
+.bot-dashboard{min-height:100vh;background:radial-gradient(ellipse at 80% 0%,#35111655,transparent 38%),#08090b;color:#f4f4f5;padding:0 22px 30px;font-family:'DM Sans',sans-serif}
+.bot-topbar{height:66px;max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+.bot-back,.bot-refresh{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff1c;border-radius:9px;background:#141518;color:#ddd;padding:9px 12px}
+.bot-top-brand{display:flex;align-items:center;gap:9px;font:800 12px Manrope,sans-serif;letter-spacing:2px;color:#ddd}
+.bot-brand-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#e50914;color:#fff;font-size:11px;letter-spacing:-1px}
+.bot-refresh{width:38px;height:38px;justify-content:center;padding:0}
+.bot-heading{max-width:1180px;margin:34px auto 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.bot-eyebrow{display:flex;align-items:center;gap:7px;color:#ff6870;font-size:10px;font-weight:800;letter-spacing:1.8px}
+.bot-heading h1{font:800 clamp(28px,5vw,42px)/1.12 Manrope,sans-serif;letter-spacing:-1.6px;margin:12px 0 8px}
+.bot-heading h1 em{font-style:normal;color:#ff5962}
+.bot-heading p{margin:0;color:#999;font-size:13px}
+.bot-live{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #574329;border-radius:30px;background:#1e1912;color:#e4bb78;font-size:11px;white-space:nowrap}
+.bot-live i{width:7px;height:7px;border-radius:50%;background:#d49b4a}
+.bot-live.is-online{border-color:#24553b;background:#102219;color:#9fe2b7}
+.bot-live.is-online i{background:#4bd17b;box-shadow:0 0 12px #4bd17b88}
+.bot-stats{max-width:1180px;margin:0 auto 22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bot-stat{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid #292b31;border-radius:12px;background:linear-gradient(145deg,#17191e,#101115)}
+.bot-stat-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:10px;background:#291317;color:#ff626a}
+.bot-stat small,.bot-stat p{display:block;margin:0;color:#92949c;font-size:10px}
+.bot-stat strong{display:block;margin:4px 0;font:800 22px Manrope,sans-serif}
+.bot-message{max-width:1180px;margin:0 auto 16px;padding:12px 14px;display:flex;align-items:center;gap:10px;border:1px solid #285b3b;border-radius:9px;background:#102218;color:#a9e7bd;font-size:12px}
+.bot-message.is-error{border-color:#69343a;background:#261316;color:#ffb9bd}
+.bot-tabs{max-width:1180px;margin:0 auto 14px;display:flex;gap:6px;padding:5px;border:1px solid #272930;border-radius:11px;background:#111216}
+.bot-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;padding:11px;border:0;border-radius:7px;background:transparent;color:#999;font-size:12px}
+.bot-tabs button.active{background:#292b31;color:white;box-shadow:inset 0 0 0 1px #ffffff12}
+.bot-workspace{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:14px;align-items:start}
+.bot-queue,.bot-selected,.bot-editor,.bot-settings{min-width:0;padding:19px;border:1px solid #292b31;border-radius:13px;background:#111216}
+.bot-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.bot-section-head small{color:#ff6971;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.bot-section-head h2{margin:5px 0 0;font:700 19px Manrope,sans-serif}
+.bot-section-head>span{color:#999;font-size:11px}
+.bot-search{width:100%;padding:12px 13px;border:1px solid #333640;border-radius:8px;outline:0;background:#090a0d;color:#fff;font:inherit;font-size:12px;margin-bottom:9px}
+.bot-search:focus{border-color:#a83a42}
+.bot-video-list{display:grid;gap:3px;max-height:570px;overflow:auto}
+.bot-video-row{width:100%;display:flex;align-items:center;gap:11px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#eee;text-align:left}
+.bot-video-row.selected{border-color:#743037;background:#261417}
+.bot-video-thumb{display:grid;place-items:center;flex:0 0 62px;width:62px;height:45px;overflow:hidden;border-radius:6px;background:#24262c;color:#999}
+.bot-video-thumb img{width:100%;height:100%;object-fit:cover}
+.bot-video-copy{min-width:0;flex:1}
+.bot-video-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.bot-video-copy small{display:block;margin-top:5px;color:#888;font-size:10px}
+.bot-row-arrow{color:#777;font-size:22px}
+.bot-preview{width:100%;aspect-ratio:16/9;margin-bottom:16px;overflow:hidden;border-radius:9px;background:#050505}
+.bot-preview video{width:100%;height:100%;object-fit:contain}
+.bot-label{color:#ff6870;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.bot-selected h2{font:700 18px/1.4 Manrope,sans-serif;margin:8px 0}
+.bot-selected>p{color:#888;font-size:11px}
+.bot-actions{display:grid;gap:8px;margin-top:18px}
+.bot-primary,.bot-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 15px;border-radius:8px;font:700 12px 'DM Sans',sans-serif}
+.bot-primary{border:1px solid #ed3b47;background:#e50914;color:#fff}
+.bot-primary:disabled{opacity:.55;cursor:wait}
+.bot-secondary{border:1px solid #383a42;background:#1c1e24;color:#ddd}
+.bot-source-link{display:flex;align-items:center;gap:7px;margin-top:15px;color:#aaa;font-size:11px}
+.bot-empty{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#858791;text-align:center;font-size:12px}
+.bot-empty strong{color:#eee;font-size:13px}
+.bot-empty .bot-primary{margin-top:8px}
+.bot-editor,.bot-settings{max-width:1180px;margin:auto}
+.bot-editor-video{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #33343b;border-radius:8px;background:#18191e;font-size:12px}
+.bot-editor-video strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bot-draft{display:grid;gap:14px;margin-top:17px}
+.bot-draft label{display:grid;gap:7px;color:#999;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.bot-draft input,.bot-draft textarea{width:100%;padding:12px;border:1px solid #343640;border-radius:8px;background:#090a0d;color:#f2f2f2;font:12px 'DM Sans',sans-serif;resize:vertical}
+.bot-hashtags{display:flex;flex-wrap:wrap;gap:7px}
+.bot-hashtags span{padding:6px 9px;border-radius:20px;background:#252027;color:#f29ba0;font-size:10px}
+.bot-caution{color:#9b8b70;font-size:10px;line-height:1.6}
+.bot-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 2px;border-bottom:1px solid #282a30;font-size:12px}
+.bot-setting-row span{display:flex;align-items:center;gap:9px;color:#aaa}
+.bot-setting-row strong{color:#eee;text-align:right}
+.bot-targets{margin-top:20px}
+.bot-targets h3{font-size:13px}
+.bot-targets>div{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-top:7px;border:1px solid #2d3038;border-radius:8px;background:#17181d;color:#ccc;font-size:12px}
+.bot-targets p{color:#888;font-size:11px}
+.bot-footer{max-width:1180px;margin:24px auto 0;padding-top:15px;border-top:1px solid #24262b;color:#777;font-size:9px;letter-spacing:1px}
+.bot-footer span{float:right;letter-spacing:0}
+.bot-spin{animation:botspin 1s linear infinite}@keyframes botspin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.bot-dashboard{padding:0 13px 22px}.bot-heading{margin:25px auto 18px;align-items:flex-start;flex-direction:column}.bot-heading p{max-width:320px;line-height:1.6}.bot-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bot-stat{padding:12px;gap:9px}.bot-stat-icon{width:32px;height:32px;flex-basis:32px}.bot-stat strong{font-size:19px}.bot-stat small{font-size:9px}.bot-stat p{font-size:9px}.bot-tabs button{font-size:10px;padding:10px 4px;gap:5px}.bot-workspace{grid-template-columns:1fr}.bot-queue,.bot-selected,.bot-editor,.bot-settings{padding:14px}.bot-video-list{max-height:390px}.bot-footer span{float:none;display:block;margin-top:6px}.bot-live{align-self:flex-start}}
+
+.telegram-login-code{display:grid;gap:14px;margin-top:25px;padding:18px;border:1px solid #276187;background:#10212d;text-align:center}
+.telegram-login-code p{margin:0;color:#c8dbe8;font-size:12px;line-height:1.6}
+.telegram-login-code a{color:#70c9ff;font-weight:800}
+.telegram-login-code>strong{display:block;padding:16px 8px;border:1px dashed #4c91b8;background:#09141c;color:#fff;font:800 clamp(17px,5vw,23px) ui-monospace,monospace;letter-spacing:1.3px;overflow-wrap:anywhere}
+.telegram-login-code small{color:#91a9b8;font-size:10px}
+.telegram-login-wait{display:flex;justify-content:center;align-items:center;gap:8px;color:#9dd9ff;font-size:11px}
+.telegram-login-code .bot-secondary{width:100%;margin-top:4px}
