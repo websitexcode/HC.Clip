@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Bot, CheckCircle2, CircleAlert, Clapperboard, ExternalLink, LoaderCircle, Play, RadioTower, RefreshCw, Send, Settings2, Sparkles, Video } from "lucide-react";
-import { supabase } from "../lib/supabase.js";
 
-const EDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-bot`;
+
+const API_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-dashboard`;
+const API_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const sessionToken = () => localStorage.getItem("hcclip_telegram_admin_session") || "";
 const MEDIA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-media`;
 const mediaUrl = id => id ? `${MEDIA_URL}?file_id=${encodeURIComponent(id)}` : "";
 
@@ -22,30 +24,27 @@ export default function BotDashboard({ onBack }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("queue");
 
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    const { data, error: queryError } = await supabase.from("telegram_posts")
-      .select("id,message_id,message_date,sender_name,text_content,media_type,media_file_id,thumbnail_file_id,file_name,mime_type,telegram_permalink")
-      .eq("media_type", "video").not("media_file_id", "is", null)
-      .order("message_date", { ascending: false }).limit(100);
-    if (queryError) setError(queryError.message);
-    else {
-      setPosts(data || []);
-      setSelectedId(current => current && data?.some(p => p.id === current) ? current : (data?.[0]?.id || ""));
-    }
-    setLoading(false);
-  }, []);
-
   const callBot = useCallback(async (dashboard_action, payload = {}) => {
-    const { data, error: invokeError } = await supabase.functions.invoke("telegram-dashboard", { body: { action: dashboard_action, ...payload } });
-    if (invokeError) throw new Error(invokeError.message || "Không kết nối được máy chủ bot.");
-    if (!data?.ok) throw new Error(data?.error || "Bot không thực hiện được thao tác.");
+    const response = await fetch(API_URL, {method:"POST",headers:{"content-type":"application/json",apikey:API_KEY,authorization:`Bearer ${sessionToken()}`},body:JSON.stringify({action:dashboard_action,...payload})});
+    const data = await response.json();
+    if (!response.ok || !data?.ok) throw new Error(data?.error || "Không kết nối được máy chủ bot.");
     return data;
   }, []);
 
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const data = await callBot("queue");
+      setPosts(data.posts || []);
+      setSelectedId(current => current && data.posts?.some(p => p.id === current) ? current : (data.posts?.[0]?.id || ""));
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  }, [callBot]);
+
+
   const refreshStatus = useCallback(async () => {
-    try { const result = await callBot("status"); setStatus(result); }
-    catch (e) { setStatus({ ok: false, error: e.message }); }
+    try { const result = await callBot("status"); setStatus(result); setError(""); }
+    catch (e) { setStatus({ ok: false, error: e.message }); setError(e.message); }
   }, [callBot]);
 
   useEffect(() => { load(); refreshStatus(); }, [load, refreshStatus]);
@@ -61,19 +60,19 @@ export default function BotDashboard({ onBack }) {
       const result = await callBot("ai", { post_id: selected.id });
       setDrafts(old => ({ ...old, [selected.id]: result.draft }));
       setNotice("AI đã soạn nội dung. Kiểm tra lại trước khi đăng.");
-      setTab("editor");
+      setSelectedId(selected.id); setTab("editor");
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
   }
 
   async function publish() {
     if (!selected) return;
-    const confirmed = window.confirm("Chỉ đăng khi HC.CLIP có quyền sử dụng và phân phối video này. Xác nhận đăng video đến các kênh Telegram đã cấu hình?");
+    const confirmed = window.confirm("Xác nhận đầy đủ: HC.CLIP có quyền sử dụng/phân phối video; đã có sự đồng ý hợp lệ của người xuất hiện/đối tượng liên quan; video đáp ứng yêu cầu độ tuổi và pháp luật. Tiếp tục đăng?");
     if (!confirmed) return;
     setBusy("publish"); setError(""); setNotice("");
     try {
       const result = await callBot("publish", { post_id: selected.id, rights_confirmed: true });
-      setNotice(result.message || "Đã gửi yêu cầu đăng video.");
+      setNotice((result.results || []).map(x => `${x.target}: ${x.ok ? "Đã gửi" : x.error}`).join(" · ") || "Không có kết quả gửi.");
       await refreshStatus();
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
@@ -83,7 +82,7 @@ export default function BotDashboard({ onBack }) {
     <header className="bot-topbar">
       <button className="bot-back" onClick={onBack}><ArrowLeft size={17}/> HC.CLIP</button>
       <span className="bot-top-brand"><span className="bot-brand-mark">HC</span> BOT CONTROL</span>
-      <button className="bot-refresh" onClick={() => { load(); refreshStatus(); }} aria-label="Làm mới"><RefreshCw size={17}/></button>
+      <button className="bot-refresh" onClick={() => { load(); refreshStatus(); }} aria-label="Làm mới"><RefreshCw size={17}/></button><button className="bot-secondary" onClick={async()=>{try{await callBot("logout");}catch{}localStorage.removeItem("hcclip_telegram_admin_session");onBack?.();}}>Đăng xuất</button>
     </header>
     <section className="bot-heading">
       <div className="bot-heading-copy"><span className="bot-eyebrow"><Bot size={14}/> TELEGRAM AUTOMATION</span><h1>Điều khiển <em>HC.CLIP Bot</em></h1><p>Quản lý video, biên tập bằng AI và đăng lên các kênh Telegram.</p></div>
@@ -134,7 +133,7 @@ export default function BotDashboard({ onBack }) {
     </section>}
     {tab === "settings" && <section className="bot-settings">
       <div className="bot-section-head"><div><small>SYSTEM STATUS</small><h2>Kết nối & cấu hình</h2></div><button className="bot-secondary" onClick={refreshStatus}><RefreshCw size={15}/> Kiểm tra lại</button></div>
-      <div className="bot-setting-row"><span><Bot size={18}/> Telegram Bot</span><strong>{status?.bot?.username ? `@${status.bot.username}` : "Chưa xác minh"}</strong></div>
+      {status?.error && <p className="bot-caution">{status.error}</p>}<div className="bot-setting-row"><span><Bot size={18}/> Telegram Bot</span><strong>{status?.bot?.username ? `@${status.bot.username}` : "Chưa xác minh"}</strong></div>
       <div className="bot-setting-row"><span><Sparkles size={18}/> Gemini API</span><strong>{status?.gemini_configured ? "Đã cấu hình" : "Chưa cấu hình / chưa xác minh"}</strong></div>
       <div className="bot-setting-row"><span><RadioTower size={18}/> Webhook</span><strong>{status?.webhook?.url ? "Đang thiết lập" : "Chưa xác minh"}</strong></div>
       <div className="bot-targets"><h3>Đích đăng đã cấu hình</h3>{(status?.target_checks || []).map(check => <div key={check.target}><RadioTower size={15}/><span>{check.title || check.target}</span><strong>{check.allowed ? "Có quyền đăng" : check.status ? "Chưa có quyền đăng" : (check.error || "Chưa xác minh")}</strong></div>)}{!status?.target_checks?.length && <p>Chưa tải được danh sách đích đăng.</p>}</div>
