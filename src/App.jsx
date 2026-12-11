@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
-import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Volume2, X } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Upload, Volume2, X } from "lucide-react";
 import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
@@ -212,7 +212,7 @@ function App() {
           {searchOpen && <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="Tên phim, thể loại..." />}
         </div>
         <button className="icon-btn notification" aria-label="Thông báo"><Bell size={19}/></button>
-        {isAdmin && <button className="admin-shortcut" onClick={() => setAdminOpen(true)}>Admin</button>}
+        {isAdmin && <button className="admin-shortcut" onClick={() => setAdminOpen(true)}><Upload size={14}/> Tải video</button>}
         <button className="profile" onClick={() => setAuthOpen(true)} aria-label="Tài khoản"><span>{user?.email?.[0]?.toUpperCase() || "H"}</span><ChevronDown size={14}/></button>
       </div>
     </header>
@@ -231,6 +231,12 @@ function App() {
           </div>
         </div>
         <div className="hero-bottom"><span>01 <i/> 04</span><span className="sound"><Volume2 size={17}/> Âm thanh</span></div>
+      </section>}
+
+      {isAdmin && <section className="home-upload-cta">
+        <div className="home-upload-icon"><Upload size={22}/></div>
+        <div className="home-upload-copy"><span>KHU VỰC QUẢN TRỊ</span><h2>Đăng video mới lên HC.Clip</h2><p>Tải video MP4, WebM hoặc MOV, thêm poster và thông tin. Nội dung mới sẽ lưu ở bản nháp để bạn kiểm tra trước khi xuất bản.</p></div>
+        <button className="home-upload-button" onClick={() => setAdminOpen(true)}><Upload size={17}/> Tải video lên</button>
       </section>}
 
       <section className="catalog-section">
@@ -258,7 +264,7 @@ function App() {
     <footer><a className="footer-brand" href="#">HC.CLIP</a><span>© 2026 HC.Clip · {isSupabaseConfigured ? "Backend đã cấu hình" : "Demo giao diện"}</span><span>Chỉ phát nội dung đã được kiểm duyệt và cấp quyền.</span><a className="footer-admin-link" href="#/admin">Đăng nhập quản trị</a></footer>
 
     {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} onSignedOut={() => {setUser(null);setIsAdmin(false);}} />}
-    {adminOpen && isAdmin && <AdminPanel onClose={() => setAdminOpen(false)} />}
+    {adminOpen && isAdmin && <AdminPanel focusUpload onClose={() => setAdminOpen(false)} />}
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>

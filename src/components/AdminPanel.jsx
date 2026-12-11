@@ -21,7 +21,7 @@ const isValidPreviewUrl = value => {
   }
 };
 
-export default function AdminPanel({ onClose }) {
+export default function AdminPanel({ onClose, focusUpload = false }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
@@ -44,6 +44,14 @@ export default function AdminPanel({ onClose }) {
   const [previewUrl, setPreviewUrl] = useState("https://shark.hdcdn.store/1796939207/jLMWoK3RKZnjGUIyM0M-sA/hls/1264243/index.m3u8");
   const [activePreviewUrl, setActivePreviewUrl] = useState("");
   const previewRef = useRef(null);
+
+  useEffect(() => {
+    if (!focusUpload) return undefined;
+    const timer = window.setTimeout(() => {
+      document.getElementById("admin-video-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [focusUpload]);
 
   useEffect(() => {
     const video = previewRef.current;
@@ -340,7 +348,7 @@ export default function AdminPanel({ onClose }) {
       {items.map(item => <article className="admin-row" key={item.id}><div className="admin-thumb"><Film size={20}/></div><div className="admin-row-copy"><strong>{item.title}</strong><span>{item.genre} · {item.release_year || "—"} · {item.status}</span></div><button className="admin-icon" title="Chỉnh sửa" onClick={() => startEdit(item)}><Pencil size={16}/></button>
         {item.status !== "published" ? <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"published")}>Xuất bản</button> : <button className="admin-secondary" disabled={busy} onClick={() => setStatus(item,"draft")}>Gỡ</button>}
         <button className="admin-icon danger" title="Xóa" disabled={busy} onClick={() => remove(item)}><Trash2 size={16}/></button></article>)}
-    </section><section className="admin-editor"><div className="admin-list-head"><h2>{editing ? "Chỉnh sửa video" : "Thêm video mới"}</h2>{editing && <button className="admin-secondary" onClick={resetForm}>Tạo mới</button>}</div>
+    </section><section className="admin-editor" id="admin-video-editor"><div className="admin-list-head"><h2>{editing ? "Chỉnh sửa video" : "Thêm video mới"}</h2>{editing && <button className="admin-secondary" onClick={resetForm}>Tạo mới</button>}</div>
       <form className="admin-form" onSubmit={save}>
         <label>Tên video<input required value={form.title} onChange={e => setForm({ ...form, title: e.target.value, slug: editing ? form.slug : slugify(e.target.value) })} placeholder="Tên nội dung"/></label>
         <label>Đường dẫn (slug)<input required value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="ten-video"/></label>
