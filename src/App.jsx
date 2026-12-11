@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
-import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Menu, Play, Plus, Search, Sparkles, ThumbsUp, Upload, Volume2, X } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Clapperboard, Info, Maximize, Menu, Play, Plus, Search, Settings, Sparkles, ThumbsUp, Upload, Volume2, X } from "lucide-react";
 import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
@@ -30,6 +30,12 @@ function App() {
   const [resolvedSourceUrl, setResolvedSourceUrl] = useState("");
   const [playbackError, setPlaybackError] = useState("");
   const videoElementRef = useRef(null);
+  const videoStageRef = useRef(null);
+  const hlsInstanceRef = useRef(null);
+  const [qualityLevels, setQualityLevels] = useState([]);
+  const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
+  const [activeQuality, setActiveQuality] = useState(-1);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [user, setUser] = useState(null);
   const [ageConfirmed, setAgeConfirmed] = useState(() => {
     try { return window.localStorage.getItem("hcclip-age-confirmed") === "yes"; }
@@ -80,19 +86,36 @@ function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let alive = true;
-    getPublishedVideos().then(async rows => {
-      const mapped = await Promise.all(rows.map(async row => {
-        let image = "";
-        if (row.poster_path) {
-          if (/^https?:\/\//i.test(row.poster_path)) image = row.poster_path;
-          else { try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ } }
-        }
-        return { ...row, image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
-      }));
-      if (alive) setRemoteCatalog(mapped);
-    }).catch(() => { if (alive) setRemoteCatalog([]); });
-    return () => { alive = false; };
-  }, []);
+    let refreshing = false;
+    const refreshPublishedCatalog = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const rows = await getPublishedVideos();
+        const mapped = await Promise.all(rows.map(async row => {
+          let image = "";
+          if (row.poster_path) {
+            if (/^https?:\\/\\//i.test(row.poster_path)) image = row.poster_path;
+            else { try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ } }
+          }
+          return { ...row, image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video" };
+        }));
+        if (alive) setRemoteCatalog(mapped);
+      } catch {
+        if (alive && remoteCatalog === null) setRemoteCatalog([]);
+      } finally { refreshing = false; }
+    };
+    refreshPublishedCatalog();
+    const interval = window.setInterval(refreshPublishedCatalog, 30000);
+    const channel = supabase.channel("hcclip-homepage-published")
+      .on("postgres_changes", { event: "*", schema: "public", table: "videos" }, refreshPublishedCatalog)
+      .subscribe();
+    return () => {
+      alive = false;
+      window.clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [isSupabaseConfigured]);
 
   useEffect(() => {
     let alive = true;
@@ -153,6 +176,9 @@ function App() {
 
   useEffect(() => {
     const video = videoElementRef.current;
+    setQualityLevels([]);
+    setActiveQuality(-1);
+    setIsVideoPlaying(false);
     if (!video || !currentPlaybackUrl || currentSource?.source_type === "embed") return undefined;
     if (!isHlsSource) { video.src = currentPlaybackUrl; return undefined; }
     if (video.canPlayType("application/vnd.apple.mpegurl")) { video.src = currentPlaybackUrl; return undefined; }
@@ -161,15 +187,23 @@ function App() {
       return undefined;
     }
     const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+    hlsInstanceRef.current = hls;
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      setQualityLevels(hls.levels.map((level, index) => ({ index, height: level.height, bitrate: level.bitrate })));
+    });
     hls.loadSource(currentPlaybackUrl);
     hls.attachMedia(video);
     hls.on(Hls.Events.ERROR, (_event, data) => {
       if (data.fatal) {
         hls.destroy();
+        hlsInstanceRef.current = null;
         advancePlaybackSource();
       }
     });
-    return () => hls.destroy();
+    return () => {
+      hls.destroy();
+      if (hlsInstanceRef.current === hls) hlsInstanceRef.current = null;
+    };
   }, [currentPlaybackUrl, currentSource?.id, currentSource?.source_type, isHlsSource]);
 
   if (!ageConfirmed && !adminRoute) {
@@ -268,9 +302,9 @@ function App() {
     {selected && <div className="modal-backdrop" role="presentation" onMouseDown={e => {if(e.target === e.currentTarget) setSelected(null);}}>
       <section className="player-modal" role="dialog" aria-modal="true" aria-label={selected.title}>
         <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng"><X/></button>
-        <div className="video-stage">{currentSource?.source_type === "embed"
+        <div className="video-stage" ref={videoStageRef}>{currentSource?.source_type === "embed"
           ? <iframe title={selected.title} src={currentPlaybackUrl} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/>
-          : <video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || undefined : undefined} onError={advancePlaybackSource}>Trình duyệt không hỗ trợ video.</video>}</div>
+          : <><video ref={videoElementRef} key={currentSource?.id || currentPlaybackUrl} controls autoPlay playsInline onPlay={() => setIsVideoPlaying(true)} onPause={() => setIsVideoPlaying(false)} poster={selected.image} src={!currentSource && !isHlsSource ? currentPlaybackUrl || undefined : undefined} onError={advancePlaybackSource}>Trình duyệt không hỗ trợ video.</video><div className="hc-player-brand">HC.CLIP</div><div className="hc-player-tools"><button className="hc-player-tool hc-play-tool" onClick={async () => { const video = videoElementRef.current; if (!video) return; if (video.paused) { try { await video.play(); } catch { setPlaybackError("Không thể phát video này."); } } else video.pause(); }} aria-label={isVideoPlaying ? "Tạm dừng" : "Phát video"}>{isVideoPlaying ? "Ⅱ" : <Play size={16} fill="currentColor"/>}<span>{isVideoPlaying ? "Tạm dừng" : "Phát HC.CLIP"}</span></button><div className="hc-quality-wrap"><button className="hc-player-tool" onClick={() => setQualityMenuOpen(open => !open)} aria-label="Cài đặt chất lượng"><Settings size={17}/><span>Cài đặt</span></button>{qualityMenuOpen && <div className="hc-quality-menu"><strong>Chất lượng phát</strong><button className={activeQuality === -1 ? "active" : ""} onClick={() => { if (hlsInstanceRef.current) hlsInstanceRef.current.currentLevel = -1; setActiveQuality(-1); setQualityMenuOpen(false); }}>Tự động</button>{qualityLevels.map(level => <button key={level.index} className={activeQuality === level.index ? "active" : ""} onClick={() => { if (hlsInstanceRef.current) hlsInstanceRef.current.currentLevel = level.index; setActiveQuality(level.index); setQualityMenuOpen(false); }}>{level.height ? `${level.height}p` : `${Math.round(level.bitrate / 1000)} kbps`}</button>)}{qualityLevels.length === 0 && <small>Chất lượng do trình duyệt/nguồn video quyết định.</small>}</div>}</div><button className="hc-player-tool" onClick={() => { const stage = videoStageRef.current; if (stage?.requestFullscreen) stage.requestFullscreen(); else videoElementRef.current?.webkitEnterFullscreen?.(); }} aria-label="Toàn màn hình"><Maximize size={17}/><span>Phóng to</span></button></div></>}</div>
         {playbackError && <p className="admin-alert error" role="status">{playbackError}</p>}
         {(episodes.length > 0 || currentSources.length > 1) && <div className="player-source-controls">
           {episodes.length > 0 && <label>Tập phim <select value={activeEpisode} onChange={event => { setActiveEpisode(event.target.value); setActiveSourceIndex(0); }}>
