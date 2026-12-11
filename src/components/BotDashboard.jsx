@@ -37,7 +37,7 @@ export default function BotDashboard({ onBack }) {
   }, []);
 
   const callBot = useCallback(async (dashboard_action, payload = {}) => {
-    const { data, error: invokeError } = await supabase.functions.invoke("telegram-bot", { body: { dashboard_action, ...payload } });
+    const { data, error: invokeError } = await supabase.functions.invoke("telegram-dashboard", { body: { action: dashboard_action, ...payload } });
     if (invokeError) throw new Error(invokeError.message || "Không kết nối được máy chủ bot.");
     if (!data?.ok) throw new Error(data?.error || "Bot không thực hiện được thao tác.");
     return data;
@@ -137,7 +137,7 @@ export default function BotDashboard({ onBack }) {
       <div className="bot-setting-row"><span><Bot size={18}/> Telegram Bot</span><strong>{status?.bot?.username ? `@${status.bot.username}` : "Chưa xác minh"}</strong></div>
       <div className="bot-setting-row"><span><Sparkles size={18}/> Gemini API</span><strong>{status?.gemini_configured ? "Đã cấu hình" : "Chưa cấu hình / chưa xác minh"}</strong></div>
       <div className="bot-setting-row"><span><RadioTower size={18}/> Webhook</span><strong>{status?.webhook?.url ? "Đang thiết lập" : "Chưa xác minh"}</strong></div>
-      <div className="bot-targets"><h3>Đích đăng đã cấu hình</h3>{(status?.targets || []).map(target => <div key={target}><RadioTower size={15}/>{target}</div>)}{!status?.targets?.length && <p>Chưa tải được danh sách đích đăng.</p>}</div>
+      <div className="bot-targets"><h3>Đích đăng đã cấu hình</h3>{(status?.target_checks || []).map(check => <div key={check.target}><RadioTower size={15}/><span>{check.title || check.target}</span><strong>{check.allowed ? "Có quyền đăng" : check.status ? "Chưa có quyền đăng" : (check.error || "Chưa xác minh")}</strong></div>)}{!status?.target_checks?.length && <p>Chưa tải được danh sách đích đăng.</p>}</div>
       <p className="bot-caution">Dashboard chỉ hiển thị trạng thái máy chủ. Quyền đăng thực tế tại từng kênh cần được xác minh riêng.</p>
     </section>}
     <footer className="bot-footer">HC.CLIP · BOT CONTROL CENTER <span>Quyền quản trị được xác thực bởi máy chủ</span></footer>
