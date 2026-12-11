@@ -1,11 +1,18 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+const OIDC_CLIENT_ID = Deno.env.get("TELEGRAM_OIDC_CLIENT_ID") ?? "";
+const OIDC_CLIENT_SECRET = Deno.env.get("TELEGRAM_OIDC_CLIENT_SECRET") ?? "";
+const SITE_URL = (Deno.env.get("HC_CLIP_SITE_URL") ?? "https://websitexcode.github.io/HC.Clip").replace(/\\/$/, "");
+const CALLBACK_URL = Deno.env.get("TELEGRAM_OIDC_REDIRECT_URI") ?? URL + "/functions/v1/telegram-dashboard?action=callback";
+const TELEGRAM_ISSUER = "https://oauth.telegram.org";
+const TELEGRAM_JWKS = createRemoteJWKSet(new URL(TELEGRAM_ISSUER + "/.well-known/jwks.json"));
 const API = "https://api.telegram.org/bot" + BOT_TOKEN;
 const adminDb = createClient(URL, SERVICE, { auth: { persistSession: false } });
 const cors = {
@@ -57,6 +64,57 @@ async function authenticate(req: Request) {
   return session;
 }
 
+
+function b64url(bytes: Uint8Array) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+}
+async function sha256b64(value: string) {
+  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
+}
+async function startOidc() {
+  if (!OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET) return json({ok:false,error:"Máy chủ chưa cấu hình Telegram OIDC Client ID/Secret."},503);
+  const state = randomToken(32), nonce = randomToken(32), verifier = randomToken(48);
+  const expires_at = new Date(Date.now()+5*60*1000).toISOString();
+  await writeSetting("telegram_oidc_state_"+await hash(state), JSON.stringify({nonce,verifier,expires_at}));
+  const auth = new URL(TELEGRAM_ISSUER + "/auth");
+  auth.search = new URLSearchParams({
+    client_id: OIDC_CLIENT_ID, redirect_uri: CALLBACK_URL, response_type:"code",
+    scope:"openid profile", state, nonce, code_challenge:await sha256b64(verifier),
+    code_challenge_method:"S256"
+  }).toString();
+  return Response.redirect(auth.toString(),302);
+}
+async function finishOidc(req: Request) {
+  const url = new URL(req.url);
+  if (url.searchParams.get("error")) return Response.redirect(SITE_URL + "/?auth_error=" + encodeURIComponent(url.searchParams.get("error")!) + "#/admin",302);
+  const code = url.searchParams.get("code") ?? "";
+  const state = url.searchParams.get("state") ?? "";
+  if (!code || !state) return Response.redirect(SITE_URL + "/?auth_error=missing_callback_parameters#/admin",302);
+  const stateKey = "telegram_oidc_state_"+await hash(state);
+  const stateRaw = await readSetting(stateKey);
+  await writeSetting(stateKey,null);
+  if (!stateRaw) return Response.redirect(SITE_URL + "/?auth_error=invalid_or_expired_state#/admin",302);
+  const saved = JSON.parse(stateRaw);
+  if (Date.parse(saved.expires_at) <= Date.now()) return Response.redirect(SITE_URL + "/?auth_error=expired_state#/admin",302);
+  const basic = btoa(OIDC_CLIENT_ID + ":" + OIDC_CLIENT_SECRET);
+  const tokenResponse = await fetch(TELEGRAM_ISSUER + "/token", {
+    method:"POST", headers:{"content-type":"application/x-www-form-urlencoded","authorization":"Basic " + basic},
+    body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:CALLBACK_URL,client_id:OIDC_CLIENT_ID,code_verifier:saved.verifier})
+  });
+  const tokens = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokens.id_token) throw new Error(tokens.error_description || tokens.error || "Telegram không cấp ID token.");
+  const { payload } = await jwtVerify(tokens.id_token, TELEGRAM_JWKS, {
+    issuer:TELEGRAM_ISSUER, audience:OIDC_CLIENT_ID, algorithms:["RS256","ES256"]
+  });
+  if (payload.nonce !== saved.nonce) throw new Error("Telegram OIDC nonce không hợp lệ.");
+  if (String(payload.id ?? "") !== ADMIN_ID) throw new Error("Tài khoản Telegram này không có quyền quản trị HC.CLIP.");
+  const sessionToken = randomToken(32);
+  const expires_at = new Date(Date.now()+8*60*60*1000).toISOString();
+  await writeSetting("telegram_admin_session_"+await hash(sessionToken), JSON.stringify({telegram_id:ADMIN_ID,expires_at,auth_method:"telegram_oidc"}));
+  const ticket = randomToken(32);
+  await writeSetting("telegram_admin_ticket_"+await hash(ticket), JSON.stringify({session_token:sessionToken,expires_at:new Date(Date.now()+90*1000).toISOString()}));
+  return Response.redirect(SITE_URL + "/?hc_ticket=" + encodeURIComponent(ticket) + "#/admin",302);
+}
 async function telegram(method: string, body?: Record<string, unknown>) {
   const response = await fetch(API + "/" + method, body ? {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
@@ -118,9 +176,26 @@ async function status() {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const requestUrl = new URL(req.url);
+  if (req.method === "GET" && requestUrl.searchParams.get("action") === "login_start") return await startOidc();
+  if (req.method === "GET" && requestUrl.searchParams.get("action") === "callback") {
+    try { return await finishOidc(req); }
+    catch (e) { return Response.redirect(SITE_URL + "/?auth_error=" + encodeURIComponent(e instanceof Error ? e.message : "telegram_callback_failed") + "#/admin",302); }
+  }
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
   try {
     const body = await req.json();
+    if (body.action === "consume_ticket") {
+      const ticket = String(body.ticket ?? "");
+      if (!ticket) throw new Error("Thiếu mã xác nhận đăng nhập.");
+      const key = "telegram_admin_ticket_"+await hash(ticket);
+      const raw = await readSetting(key);
+      await writeSetting(key,null);
+      if (!raw) throw new Error("Mã xác nhận đã dùng hoặc hết hạn.");
+      const pending = JSON.parse(raw);
+      if (Date.parse(pending.expires_at) <= Date.now()) throw new Error("Mã xác nhận đã hết hạn.");
+      return json({ok:true,session_token:pending.session_token});
+    }
     if (body.action === "login_start") {
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
       const rateKey = "telegram_login_rate_" + await hash(ip);
