@@ -3,7 +3,7 @@ import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import AdminPanel from "./AdminPanel.jsx";
 
-export default function AdminLoginPage({ onBack }) {
+export default function AdminLoginPage({ onBack, renderAuthorized }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -79,7 +79,7 @@ export default function AdminLoginPage({ onBack }) {
     }
   }
 
-  if (authorized) return <AdminPanel onClose={onBack} />;
+  if (authorized) return renderAuthorized ? renderAuthorized() : <AdminPanel onClose={onBack} />;
 
   return <main className="admin-login-screen">
     <section className="admin-login-card">
