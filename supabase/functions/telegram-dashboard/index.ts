@@ -9,7 +9,7 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const OIDC_CLIENT_ID = Deno.env.get("TELEGRAM_OIDC_CLIENT_ID") ?? "";
 const OIDC_CLIENT_SECRET = Deno.env.get("TELEGRAM_OIDC_CLIENT_SECRET") ?? "";
-const SITE_URL = (Deno.env.get("HC_CLIP_SITE_URL") ?? "https://websitexcode.github.io/HC.Clip").replace(/\\/$/, "");
+const SITE_URL = Deno.env.get("HC_CLIP_SITE_URL") ?? "https://websitexcode.github.io/HC.Clip";
 const CALLBACK_URL = Deno.env.get("TELEGRAM_OIDC_REDIRECT_URI") ?? URL + "/functions/v1/telegram-dashboard?action=callback";
 const TELEGRAM_ISSUER = "https://oauth.telegram.org";
 const TELEGRAM_JWKS = createRemoteJWKSet(new URL(TELEGRAM_ISSUER + "/.well-known/jwks.json"));
