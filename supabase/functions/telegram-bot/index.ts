@@ -155,41 +155,9 @@ async function publishTelegramPost(postId: string, chatId: number) {
 }
 
 
-async function approveTelegramLogin(code: string, chatId: number | string) {
-  const normalized=code.trim().toUpperCase();
-  if(!/^[A-HJ-NP-Z2-9]{10}$/.test(normalized)){await say(chatId,"Mã không đúng định dạng. Hãy tạo mã mới trên website.");return;}
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(normalized));
-  const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
-  const key="telegram_login_challenge_"+hash;
-  const {data,error}=await supabase.from("telegram_bot_settings").select("value").eq("key",key).maybeSingle();
-  if(error)throw error;
-  if(!data?.value){await say(chatId,"Mã không tồn tại hoặc đã hết hạn. Hãy tạo mã mới trên website.");return;}
-  const challenge=JSON.parse(data.value);
-  if(challenge.status!=="pending"||Date.parse(challenge.expires_at)<=Date.now()){
-    await supabase.from("telegram_bot_settings").delete().eq("key",key);
-    await say(chatId,"Mã đã hết hạn hoặc đã dùng. Hãy tạo mã mới.");return;
-  }
-  const bytes=crypto.getRandomValues(new Uint8Array(32));
-  const token=btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
-  const tokenDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
-  const tokenHash=Array.from(new Uint8Array(tokenDigest)).map(x=>x.toString(16).padStart(2,"0")).join("");
-  const expires=new Date(Date.now()+8*60*60*1000).toISOString();
-  const {error:sessionError}=await supabase.from("telegram_bot_settings").upsert({key:"telegram_admin_session_"+tokenHash,value:JSON.stringify({telegram_id:ADMIN_ID,expires_at:expires}),updated_at:new Date().toISOString()});
-  if(sessionError)throw sessionError;
-  const {error:updateError}=await supabase.from("telegram_bot_settings").update({value:JSON.stringify({status:"verified",expires_at:challenge.expires_at,session_token:token,session_expires_at:expires}),updated_at:new Date().toISOString()}).eq("key",key);
-  if(updateError)throw updateError;
-  await say(chatId,"Đã xác minh Telegram admin. Quay lại website để mở Dashboard. Phiên đăng nhập có hiệu lực 8 giờ.");
-}
-
 async function handleMessage(m: any) {
   const from = String(m.from?.id ?? "");
   const chatId = m.chat?.id;
-  const incomingText=String(m.text??"").trim();
-  if(incomingText && incomingText.split(/\s+/)[0].split("@")[0].toLowerCase()==="/login"){
-    if(from!==ADMIN_ID || m.chat?.type!=="private"){if(chatId)await say(chatId,"Không có quyền xác minh đăng nhập quản trị.");return;}
-    await approveTelegramLogin(incomingText.split(/\s+/)[1]??"",chatId);
-    return;
-  }
   if (from !== ADMIN_ID) {
     const isPrivate = m.chat?.type === "private";
     const videoFile = m.video ?? ((m.document?.mime_type ?? "").startsWith("video/") ? m.document : null);

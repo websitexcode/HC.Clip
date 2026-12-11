@@ -31,14 +31,14 @@ export default function AdminLoginPage({ onBack, renderAuthorized }) {
     async function initialize() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const ticket = params.get("hc_ticket");
+        const handoff = params.get("session_handoff");
         const authError = params.get("auth_error");
         if (authError) {
           setMessage(authError);
           window.history.replaceState({}, "", window.location.pathname + window.location.hash);
         }
-        if (ticket) {
-          const result = await request({ action: "consume_ticket", ticket });
+        if (handoff) {
+          const result = await request({ action: "consume_handoff", handoff });
           localStorage.setItem("hcclip_telegram_admin_session", result.session_token);
           window.history.replaceState({}, "", window.location.pathname + window.location.hash);
           if (active) setAuthorized(true);
