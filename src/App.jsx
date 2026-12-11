@@ -6,6 +6,7 @@ import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
 import AdminLoginPage from "./components/AdminLoginPage.jsx";
 import TelegramReader from "./components/TelegramReader.jsx";
+import BotDashboard from "./components/BotDashboard.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
@@ -44,11 +45,13 @@ function App() {
   const [ageDenied, setAgeDenied] = useState(false);
   const [adminRoute, setAdminRoute] = useState(() => window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
   const [telegramRoute, setTelegramRoute] = useState(() => window.location.hash === "#/telegram");
+  const [botRoute, setBotRoute] = useState(() => window.location.hash === "#/bot");
 
   useEffect(() => {
     const syncRoute = () => {
       setAdminRoute(window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
       setTelegramRoute(window.location.hash === "#/telegram");
+      setBotRoute(window.location.hash === "#/bot");
     };
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
@@ -206,7 +209,7 @@ function App() {
     };
   }, [currentPlaybackUrl, currentSource?.id, currentSource?.source_type, isHlsSource]);
 
-  if (!ageConfirmed && !adminRoute) {
+  if (!ageConfirmed && !adminRoute && !botRoute) {
     return <main className="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
       <section className="age-gate-card">
         <div className="age-gate-mark">18+</div>
@@ -228,6 +231,7 @@ function App() {
   }
 
   if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />;
+  if (botRoute) return isAdmin ? <BotDashboard onBack={() => { window.location.hash = ""; setBotRoute(false); }} /> : <AdminLoginPage onBack={() => { window.location.hash = ""; setBotRoute(false); }} />;
   if (telegramRoute) return <TelegramReader isAdmin={isAdmin} onBack={() => { window.location.hash = ""; setTelegramRoute(false); }} />;
 
   return <div className="app-shell">
@@ -238,6 +242,7 @@ function App() {
         <button className={!showSaved && activeCategory === "Tất cả" ? "nav-active" : ""} onClick={() => {setShowSaved(false);setActiveCategory("Tất cả");}}>Trang chủ</button>
         <button onClick={() => {setShowSaved(false);setActiveCategory("Documentary");}}>Khám phá</button>
         <button onClick={() => { window.location.hash = "/telegram"; setTelegramRoute(true); }}>Telegram Reader</button>
+        {isAdmin && <button onClick={() => { window.location.hash = "/bot"; setBotRoute(true); }}>Bot Dashboard</button>}
         <button className={showSaved ? "nav-active" : ""} onClick={() => setShowSaved(true)}>Danh sách của tôi</button>
       </nav>
       <div className="top-actions">
