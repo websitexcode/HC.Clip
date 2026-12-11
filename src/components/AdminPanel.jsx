@@ -223,7 +223,7 @@ export default function AdminPanel({ onClose }) {
     <section className="admin-import"><div className="admin-list-head"><h2>Xem thử video trực tiếp</h2><span>HLS / MP4 / WEBM</span></div>
       <p>Dán link media trực tiếp để phát thử ngay tại đây. Khung này không tự lưu hoặc xuất bản video.</p>
       <input value={previewUrl} onChange={e => setPreviewUrl(e.target.value)} placeholder="https://server.example/video/index.m3u8" />
-      <button className="admin-secondary" disabled={!/^https?:\\/\\//i.test(previewUrl.trim())} onClick={() => { setError(""); setActivePreviewUrl(previewUrl.trim()); if (previewRef.current) { previewRef.current.pause(); previewRef.current.removeAttribute("src"); previewRef.current.load(); } }}>Xem thử video</button>
+      <button className="admin-secondary" disabled={!/^https?:\/\//i.test(previewUrl.trim())} onClick={() => { setError(""); setActivePreviewUrl(previewUrl.trim()); if (previewRef.current) { previewRef.current.pause(); previewRef.current.removeAttribute("src"); previewRef.current.load(); } }}>Xem thử video</button>
       {activePreviewUrl && <video ref={previewRef} controls playsInline preload="metadata" style={{ display: "block", width: "100%", maxHeight: "min(60vh, 520px)", marginTop: 14, background: "#000", borderRadius: 10 }} />}
     </section>
     <section className="admin-import"><div className="admin-list-head"><h2>Kiểm tra hàng loạt URL</h2><span>URL REVIEW</span></div>
