@@ -757,3 +757,11 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .bot-footer span{float:right;letter-spacing:0}
 .bot-spin{animation:botspin 1s linear infinite}@keyframes botspin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.bot-dashboard{padding:0 13px 22px}.bot-heading{margin:25px auto 18px;align-items:flex-start;flex-direction:column}.bot-heading p{max-width:320px;line-height:1.6}.bot-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bot-stat{padding:12px;gap:9px}.bot-stat-icon{width:32px;height:32px;flex-basis:32px}.bot-stat strong{font-size:19px}.bot-stat small{font-size:9px}.bot-stat p{font-size:9px}.bot-tabs button{font-size:10px;padding:10px 4px;gap:5px}.bot-workspace{grid-template-columns:1fr}.bot-queue,.bot-selected,.bot-editor,.bot-settings{padding:14px}.bot-video-list{max-height:390px}.bot-footer span{float:none;display:block;margin-top:6px}.bot-live{align-self:flex-start}}
+
+.telegram-login-code{display:grid;gap:14px;margin-top:25px;padding:18px;border:1px solid #276187;background:#10212d;text-align:center}
+.telegram-login-code p{margin:0;color:#c8dbe8;font-size:12px;line-height:1.6}
+.telegram-login-code a{color:#70c9ff;font-weight:800}
+.telegram-login-code>strong{display:block;padding:16px 8px;border:1px dashed #4c91b8;background:#09141c;color:#fff;font:800 clamp(17px,5vw,23px) ui-monospace,monospace;letter-spacing:1.3px;overflow-wrap:anywhere}
+.telegram-login-code small{color:#91a9b8;font-size:10px}
+.telegram-login-wait{display:flex;justify-content:center;align-items:center;gap:8px;color:#9dd9ff;font-size:11px}
+.telegram-login-code .bot-secondary{width:100%;margin-top:4px}
