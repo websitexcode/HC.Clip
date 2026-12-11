@@ -71,7 +71,7 @@ export default function BotDashboard({ onBack }) {
     if (!confirmed) return;
     setBusy("publish"); setError(""); setNotice("");
     try {
-      const result = await callBot("publish", { post_id: selected.id, rights_confirmed: true });
+      const result = await callBot("publish", { post_id: selected.id, rights_confirmed: true, consent_confirmed: true, age_confirmed: true });
       setNotice((result.results || []).map(x => `${x.target}: ${x.ok ? "Đã gửi" : x.error}`).join(" · ") || "Không có kết quả gửi.");
       await refreshStatus();
     } catch (e) { setError(e.message); }
