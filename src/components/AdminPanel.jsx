@@ -9,7 +9,7 @@ import { fetchProviderCatalog } from "../lib/providerAdapters.js";
 
 const emptyForm = { title: "", slug: "", description: "", genre: "Drama", release_year: new Date().getFullYear(), duration_seconds: "", rating: "13+", status: "draft", poster_path: "", video_path: "" };
 const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const TELEGRAM_MEDIA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/telegram-media`;
+const TELEGRAM_MEDIA_URL = `${supabase?.supabaseUrl || ""}/functions/v1/telegram-media`;
 const telegramMediaUrl = fileId => `${TELEGRAM_MEDIA_URL}?file_id=${encodeURIComponent(fileId)}`;
 const isValidPreviewUrl = value => {
   const trimmed = value.trim();
@@ -192,6 +192,7 @@ export default function AdminPanel({ onClose }) {
   useEffect(() => { load(); loadTelegramVideos(); }, []);
 
   async function loadTelegramVideos() {
+    if (!supabase?.supabaseUrl) return;
     setTelegramLoading(true);
     const { data, error: queryError } = await supabase.from("telegram_posts")
       .select("id,chat_id,message_id,message_date,media_file_id,mime_type")
