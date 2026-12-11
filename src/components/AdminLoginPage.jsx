@@ -1,112 +1,82 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
-import { supabase } from "../lib/supabase.js";
+import { ArrowLeft, CheckCircle2, LoaderCircle, ShieldCheck, Smartphone } from "lucide-react";
 import AdminPanel from "./AdminPanel.jsx";
 
+const BASE = import.meta.env.VITE_SUPABASE_URL;
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const API = `${BASE}/functions/v1/telegram-dashboard`;
+async function request(body) {
+  const response = await fetch(API, { method:"POST", headers:{"content-type":"application/json", apikey:KEY}, body:JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error(data.error || "Không thể kết nối máy chủ xác thực.");
+  return data;
+}
 export default function AdminLoginPage({ onBack, renderAuthorized }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [authorized, setAuthorized] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("error");
+  const [authorized,setAuthorized]=useState(false);
+  const [code,setCode]=useState("");
+  const [expires,setExpires]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [phase,setPhase]=useState("start");
 
-  async function checkAdmin(user) {
-    if (!supabase || !user) {
-      setAuthorized(false);
-      return false;
-    }
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (error) throw error;
-    const allowed = data?.role === "admin";
-    setAuthorized(allowed);
-    return allowed;
+  useEffect(()=>{
+    const token=localStorage.getItem("hcclip_telegram_admin_session");
+    if(!token) return;
+    request({action:"status"}).catch(()=>{});
+    fetch(API,{method:"POST",headers:{"content-type":"application/json",apikey:KEY,authorization:`Bearer ${token}`},body:JSON.stringify({action:"status"})})
+      .then(r=>r.json()).then(data=>{if(data.ok)setAuthorized(true);else localStorage.removeItem("hcclip_telegram_admin_session");})
+      .catch(()=>localStorage.removeItem("hcclip_telegram_admin_session"));
+  },[]);
+
+  async function startLogin(){
+    setBusy(true);setMessage("");
+    try{const data=await request({action:"login_start"});setCode(data.code);setExpires(data.expires_at);setPhase("waiting");}
+    catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
   }
 
+  useEffect(()=>{
+    if(phase!=="waiting" || !code) return;
+    let active=true;
+    const poll=async()=>{
+      try{
+        const data=await request({action:"login_status",code});
+        if(!active)return;
+        if(data.status==="verified" && data.session_token){
+          localStorage.setItem("hcclip_telegram_admin_session",data.session_token);
+          setAuthorized(true);setMessage("Telegram admin đã xác minh.");
+        }else if(data.status==="expired"){
+          setPhase("start");setMessage("Mã đăng nhập đã hết hạn. Hãy tạo mã mới.");
+        }
+      }catch(e){if(active)setMessage(e.message);}
+    };
+    poll();
+    const timer=setInterval(poll,1800);
+    return()=>{active=false;clearInterval(timer);};
+  },[phase,code]);
 
-
-  useEffect(() => {
-    let alive = true;
-    async function restoreSession() {
-      if (!supabase) return;
-      const { data, error } = await supabase.auth.getSession();
-      if (error || !data.session?.user) return;
-      try {
-        const { data: profile, error: roleError } = await supabase
-          .from("profiles").select("role").eq("id", data.session.user.id).maybeSingle();
-        if (roleError) throw roleError;
-        if (alive && profile?.role === "admin") setAuthorized(true);
-        else if (alive) setMessage("Tài khoản hiện tại không có quyền quản trị HC.Clip.");
-      } catch (error) {
-        if (alive) setMessage(error.message || "Không thể kiểm tra quyền quản trị.");
-      }
-    }
-    restoreSession();
-    return () => { alive = false; };
-  }, []);
-
-  async function submit(event) {
-    event.preventDefault();
-    if (!supabase) {
-      setMessage("HC.Clip chưa được cấu hình Supabase Auth.");
-      setMessageType("error");
-      return;
-    }
-    setBusy(true);
-    setMessage("");
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) throw error;
-      const allowed = await checkAdmin(data.user);
-      if (!allowed) {
-        await supabase.auth.signOut();
-        setPassword("");
-        throw new Error("Tài khoản này chưa được cấp quyền admin. Hãy liên hệ quản trị viên.");
-      }
-    } catch (error) {
-      setMessage(error.message || "Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu.");
-      setMessageType("error");
-    } finally {
-      setBusy(false);
-    }
+  async function logout(){
+    const token=localStorage.getItem("hcclip_telegram_admin_session");
+    try{await fetch(API,{method:"POST",headers:{"content-type":"application/json",apikey:KEY,authorization:`Bearer ${token}`},body:JSON.stringify({action:"logout"})});}catch{}
+    localStorage.removeItem("hcclip_telegram_admin_session");setAuthorized(false);setPhase("start");setCode("");
   }
 
-  if (authorized) return renderAuthorized ? renderAuthorized() : <AdminPanel onClose={onBack} />;
-
-  return <main className="admin-login-screen">
-    <section className="admin-login-card">
-      <button className="admin-login-back" onClick={onBack}><ArrowLeft size={16}/> Về trang chủ</button>
-      <div className="admin-login-brand"><span>HC</span><b>CLIP</b></div>
-      <div className="admin-login-icon"><ShieldCheck size={27}/></div>
-      <p className="section-kicker">KHU VỰC BẢO MẬT</p>
-      <h1>Đăng nhập quản trị</h1>
-      <p className="admin-login-subtitle">Chỉ tài khoản đã được cấp quyền admin mới có thể truy cập Video Studio.</p>
-      <form onSubmit={submit}>
-        <label>Email quản trị
-          <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@example.com"/>
-        </label>
-        <label>Mật khẩu
-          <span className="admin-login-password">
-            <input type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Nhập mật khẩu"/>
-            <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
-          </span>
-        </label>
-        <button className="admin-login-submit" disabled={busy || !supabase}><LockKeyhole size={17}/>{busy ? "Đang xác thực..." : "Đăng nhập quản trị"}</button>
-      </form>
-      <div className="admin-login-divider"><span>HOẶC</span></div>
-      <a className="admin-login-submit admin-telegram-login-link" href="https://sidvcjgfdnmspvwwalmj.supabase.co/functions/v1/telegram-auth"><span>◉</span> Đăng nhập bằng Telegram</a>
-      <p className="admin-telegram-hint">Xác minh trực tiếp bằng Telegram. Chỉ Telegram ID quản trị được phép truy cập.</p>
-      {message && <p className={`admin-login-message ${messageType}`} role="alert">{message}</p>}
-      <p className="admin-login-note">Quyền truy cập được xác minh trực tiếp bằng vai trò trong Supabase. Không có mật khẩu admin mặc định.</p>
-    </section>
-    <footer className="admin-login-footer">HC.CLIP · ADMIN CONSOLE</footer>
-  </main>;
+  if(authorized) return renderAuthorized ? renderAuthorized() : <AdminPanel onClose={async()=>{await logout();onBack?.();}} />;
+  return <main className="admin-login-screen"><section className="admin-login-card">
+    <button className="admin-login-back" onClick={onBack}><ArrowLeft size={16}/> Về trang chủ</button>
+    <div className="admin-login-brand"><span>HC</span><b>CLIP</b></div>
+    <div className="admin-login-icon"><ShieldCheck size={27}/></div>
+    <p className="section-kicker">TELEGRAM ADMIN AUTH</p>
+    <h1>Đăng nhập quản trị</h1>
+    <p className="admin-login-subtitle">Không dùng email hoặc mật khẩu. Xác nhận đăng nhập trực tiếp bằng tài khoản Telegram quản trị.</p>
+    {phase==="start" ? <button className="admin-login-submit" disabled={busy || !KEY} onClick={startLogin}><Smartphone size={18}/>{busy?"Đang tạo mã...":"Tạo mã đăng nhập Telegram"}</button> : <div className="telegram-login-code">
+      <p>Mở bot <a href="https://t.me/hc_clip_bot" target="_blank" rel="noreferrer">@hc_clip_bot</a> và gửi lệnh:</p>
+      <strong>{`/login ${code}`}</strong>
+      <small>Mã chỉ dùng một lần và hết hạn lúc {new Date(expires).toLocaleTimeString("vi-VN")}.</small>
+      <div className="telegram-login-wait"><LoaderCircle size={17}/> Đang chờ bot xác minh...</div>
+      <button className="bot-secondary" onClick={()=>{setPhase("start");setCode("");}}>Hủy mã này</button>
+    </div>}
+    {message && <p className="admin-login-message" role="status">{message}</p>}
+    <p className="admin-login-note">Chỉ Telegram ID quản trị đã cấu hình trên máy chủ mới được cấp phiên. Phiên có thời hạn và có thể thu hồi.</p>
+  </section><footer className="admin-login-footer">HC.CLIP · ADMIN CONSOLE</footer></main>;
 }
