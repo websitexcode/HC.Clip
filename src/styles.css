@@ -671,3 +671,10 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .hc-player-brand{position:absolute;top:14px;left:14px;z-index:5;padding:7px 10px;border-left:3px solid #ff4fa3;background:#100b12eF;color:#ff9bc9;font-weight:900;letter-spacing:.18em;font-size:12px}
 .hc-play-tool{border-color:#ff4fa3!important;background:#ff4fa3;color:#170b13}
 @media(max-width:640px){.hc-player-brand{top:8px;left:8px;padding:5px 7px;font-size:10px}}
+
+.telegram-import-row{display:grid;gap:6px;padding:0 14px 14px}
+.telegram-import-button{width:100%;padding:10px 12px;border:1px solid #ff4fa3!important;background:#251322;color:#ffadd2;font-size:11px;font-weight:800;letter-spacing:.04em}
+.telegram-import-button:disabled{opacity:.55;cursor:not-allowed}
+.telegram-import-row small{font-size:10px;line-height:1.45}
+.telegram-import-row small.success{color:#79d9a3}
+.telegram-import-row small.error{color:#ff9c9c}
