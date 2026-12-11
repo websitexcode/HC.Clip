@@ -33,7 +33,7 @@ export default function AdminPanel({ onClose }) {
   useEffect(() => {
     const video = previewRef.current;
     if (!video || !activePreviewUrl) return undefined;
-    if (!/\\.m3u8(?:$|[?#])/i.test(activePreviewUrl)) {
+    if (!/\.m3u8(?:$|[?#])/i.test(activePreviewUrl)) {
       video.src = activePreviewUrl;
       return undefined;
     }
