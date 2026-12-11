@@ -41,6 +41,9 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
   const [telegramLoading, setTelegramLoading] = useState(false);
   const [telegramRightsConfirmedIds, setTelegramRightsConfirmedIds] = useState([]);
   const [importingTelegramId, setImportingTelegramId] = useState(null);
+  const [bulkTelegramRightsConfirmed, setBulkTelegramRightsConfirmed] = useState(false);
+  const [importingAllTelegram, setImportingAllTelegram] = useState(false);
+  const [publishingAllTelegram, setPublishingAllTelegram] = useState(false);
   const [previewUrl, setPreviewUrl] = useState("https://shark.hdcdn.store/1796939207/jLMWoK3RKZnjGUIyM0M-sA/hls/1264243/index.m3u8");
   const [activePreviewUrl, setActivePreviewUrl] = useState("");
   const previewRef = useRef(null);
@@ -210,12 +213,26 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
       return;
     }
     const importedIds = new Set((imported || []).map(item => String(item.telegram_post_id)));
-    const { data, error: queryError } = await supabase.from("telegram_posts")
-      .select("id,chat_id,message_id,message_date,media_file_id,mime_type")
-      .eq("media_type", "video").not("media_file_id", "is", null)
-      .order("message_date", { ascending: false }).limit(100);
+    const pageSize = 1000;
+    let from = 0;
+    const allPosts = [];
+    let queryError = null;
+    while (true) {
+      const { data, error } = await supabase.from("telegram_posts")
+        .select("id,chat_id,message_id,message_date,media_file_id,mime_type")
+        .eq("media_type", "video").not("media_file_id", "is", null)
+        .order("message_date", { ascending: false })
+        .range(from, from + pageSize - 1);
+      if (error) {
+        queryError = error;
+        break;
+      }
+      allPosts.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+      from += pageSize;
+    }
     if (queryError) setError(`Không tải được video Telegram: ${queryError.message}`);
-    else setTelegramPosts((data || []).filter(post => !importedIds.has(String(post.id))));
+    else setTelegramPosts(allPosts.filter(post => !importedIds.has(String(post.id))));
     setTelegramLoading(false);
   }
 
@@ -240,6 +257,69 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
     } catch (e) {
       setError(e.message || "Không thể nhập video Telegram. Không tạo bản nháp dở dang; hãy thử lại sau khi xử lý lỗi.");
     } finally { setImportingTelegramId(null); }
+  }
+
+  async function importAllTelegramPosts() {
+    if (!bulkTelegramRightsConfirmed) {
+      setError("Xác nhận quyền phân phối, sự đồng thuận hợp lệ và độ tuổi cho toàn bộ danh sách trước khi nhập hàng loạt.");
+      return;
+    }
+    if (!telegramPosts.length) return;
+    setImportingAllTelegram(true); setError(""); setNotice("");
+    let imported = 0;
+    let failed = 0;
+    try {
+      for (const post of telegramPosts) {
+        setImportingTelegramId(post.id);
+        const sourceUrl = telegramMediaUrl(post.media_file_id);
+        const { error: importError } = await supabase.rpc("import_telegram_video", {
+          p_post_id: post.id,
+          p_media_url: sourceUrl,
+          p_rights_confirmed: true
+        });
+        if (importError) failed += 1;
+        else imported += 1;
+      }
+      setBulkTelegramRightsConfirmed(false);
+      setTelegramRightsConfirmedIds([]);
+      await loadTelegramVideos();
+      await load();
+      if (failed) setError(`Đã nhập ${imported} video; ${failed} video không thể nhập. Danh sách còn lại được giữ để thử lại.`);
+      else setNotice(`Đã nhập toàn bộ ${imported} video Telegram ở trạng thái BẢN NHÁP. Chưa tự động xuất bản.`);
+    } catch (e) {
+      setError(e.message || "Không thể nhập hàng loạt video Telegram.");
+    } finally {
+      setImportingTelegramId(null);
+      setImportingAllTelegram(false);
+    }
+  }
+
+  async function publishAllTelegramPosts() {
+    if (!bulkTelegramRightsConfirmed) {
+      setError("Xác nhận lại quyền, đồng thuận và độ tuổi cho tất cả video Telegram trước khi xuất bản.");
+      return;
+    }
+    setPublishingAllTelegram(true); setError(""); setNotice("");
+    try {
+      const { data: telegramVideos, error: queryError } = await supabase
+        .from("videos")
+        .select("id")
+        .not("telegram_post_id", "is", null)
+        .eq("status", "draft");
+      if (queryError) throw queryError;
+      let published = 0;
+      for (const item of telegramVideos || []) {
+        await updateVideo(item.id, { status: "published" });
+        published += 1;
+      }
+      setBulkTelegramRightsConfirmed(false);
+      await load();
+      setNotice(`Đã xuất bản ${published} video Telegram lên trang chủ.`);
+    } catch (e) {
+      setError(e.message || "Không thể xuất bản hàng loạt video Telegram.");
+    } finally {
+      setPublishingAllTelegram(false);
+    }
   }
 
   function startEdit(item) {
@@ -288,8 +368,13 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
     <div className="admin-stats"><div><Film/><strong>{items.length}</strong><span>Tổng video</span></div><div><strong>{items.filter(v => v.status === "published").length}</strong><span>Đã xuất bản</span></div><div><strong>{items.filter(v => v.status === "draft").length}</strong><span>Bản nháp</span></div></div>
     {(error || notice) && <p className={error ? "admin-alert error" : "admin-alert"}>{error || notice}</p>}
     <section className="admin-import"><div className="admin-list-head"><h2>Nhập video từ Telegram</h2><span>TELEGRAM → DRAFT</span></div>
-      <p>Đọc tối đa 100 video mới nhất từ nhóm Telegram. Mỗi video chỉ được nhập thành bản nháp; không tự xuất bản ra trang chủ. Chỉ nhập nội dung mà bạn có quyền phân phối, có sự đồng thuận hợp lệ và đã xác minh người xuất hiện đều đủ 18 tuổi.</p>
+      <p>Đọc toàn bộ video đã đồng bộ từ nhóm Telegram. Mỗi video nhập thành bản nháp; việc xuất bản vẫn cần xác nhận riêng. Chỉ nhập nội dung mà bạn có quyền phân phối, có sự đồng thuận hợp lệ và đã xác minh người xuất hiện đều đủ 18 tuổi.</p>
       <div className="admin-list-head"><strong>{telegramLoading ? "Đang tải video Telegram…" : `${telegramPosts.length} video đang chờ nhập`}</strong><button className="admin-secondary" disabled={telegramLoading} onClick={loadTelegramVideos}><RefreshCw size={15}/> Làm mới</button></div>
+      <label className="admin-check"><input type="checkbox" checked={bulkTelegramRightsConfirmed} onChange={event => setBulkTelegramRightsConfirmed(event.target.checked)}/> Đã kiểm tra quyền, đồng thuận và xác minh đủ 18 tuổi cho toàn bộ danh sách</label>
+      <div className="admin-list-head">
+        <button className="admin-secondary" disabled={!bulkTelegramRightsConfirmed || telegramLoading || importingAllTelegram || publishingAllTelegram || telegramPosts.length === 0} onClick={importAllTelegramPosts}>{importingAllTelegram ? "Đang nhập toàn bộ…" : "Nhập tất cả bản nháp"}</button>
+        <button className="admin-secondary" disabled={!bulkTelegramRightsConfirmed || telegramLoading || importingAllTelegram || publishingAllTelegram} onClick={publishAllTelegramPosts}>{publishingAllTelegram ? "Đang xuất bản…" : "Xuất bản tất cả video Telegram"}</button>
+      </div>
       {telegramPosts.map(post => <article className="admin-row" key={post.id}>
         <div className="admin-row-copy"><strong>Telegram video #{post.message_id}</strong><span>{new Date(post.message_date).toLocaleString("vi-VN")} · {post.mime_type || "video/mp4"}</span></div>
         <label className="admin-check"><input type="checkbox" checked={telegramRightsConfirmedIds.includes(String(post.id))} onChange={event => setTelegramRightsConfirmedIds(current => event.target.checked ? [...current, String(post.id)] : current.filter(id => id !== String(post.id)))}/> Đã kiểm tra quyền, đồng thuận và xác minh đủ 18 tuổi</label>

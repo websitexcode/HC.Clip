@@ -30,16 +30,29 @@ export default function TelegramReader({ onBack }) {
     }
     if (quiet) setRefreshing(true); else setLoading(true);
     setError("");
-    const { data, error: requestError } = await supabase
-      .from("telegram_posts")
-      .select("id,message_id,message_date,sender_name,text_content,media_type,media_file_id,thumbnail_file_id,file_name,mime_type,telegram_permalink")
-      .order("message_date", { ascending: false })
-      .limit(100);
+    const pageSize = 1000;
+    let from = 0;
+    const allPosts = [];
+    let requestError = null;
+    while (true) {
+      const { data, error } = await supabase
+        .from("telegram_posts")
+        .select("id,message_id,message_date,sender_name,text_content,media_type,media_file_id,thumbnail_file_id,file_name,mime_type,telegram_permalink")
+        .order("message_date", { ascending: false })
+        .range(from, from + pageSize - 1);
+      if (error) {
+        requestError = error;
+        break;
+      }
+      allPosts.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+      from += pageSize;
+    }
     if (requestError) {
       setError(requestError.message || "Không tải được bài đăng Telegram.");
       setPosts([]);
     } else {
-      setPosts(data || []);
+      setPosts(allPosts);
     }
     setLoading(false);
     setRefreshing(false);
@@ -108,6 +121,6 @@ export default function TelegramReader({ onBack }) {
       <p>{posts.length ? "Thử từ khóa khác hoặc đổi bộ lọc." : "Bài đăng mới sẽ xuất hiện tại đây sau khi Telegram Bot đồng bộ nội dung vào HC.Clip. Các bài cũ trước thời điểm bật đồng bộ cần được nhập riêng."}</p>
       <a href={CHANNEL_URL} target="_blank" rel="noreferrer">Mở nhóm Telegram <ExternalLink size={14}/></a>
     </div>}
-    <footer className="telegram-reader-footer"><span>HC.CLIP · TELEGRAM READER</span><span>Hiển thị tối đa 100 bài đăng gần nhất</span></footer>
+    <footer className="telegram-reader-footer"><span>HC.CLIP · TELEGRAM READER</span><span>Hiển thị toàn bộ bài đăng đã đồng bộ</span></footer>
   </main>;
 }
