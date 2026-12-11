@@ -34,7 +34,7 @@ export default function AdminLoginPage({ onBack, renderAuthorized }) {
         const ticket = params.get("hc_ticket");
         const authError = params.get("auth_error");
         if (authError) {
-          setMessage(decodeURIComponent(authError.replaceAll("+", " ")));
+          setMessage(authError);
           window.history.replaceState({}, "", window.location.pathname + window.location.hash);
         }
         if (ticket) {
