@@ -230,7 +230,7 @@ function App() {
     </main>;
   }
 
-  if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />;
+  if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} renderAuthorized={() => <BotDashboard onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />} />;
   if (botRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setBotRoute(false); }} renderAuthorized={() => <BotDashboard onBack={() => { window.location.hash = ""; setBotRoute(false); }} />} />;
   if (telegramRoute) return <TelegramReader isAdmin={isAdmin} onBack={() => { window.location.hash = ""; setTelegramRoute(false); }} />;
 
