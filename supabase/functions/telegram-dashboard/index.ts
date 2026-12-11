@@ -72,7 +72,7 @@ async function sha256b64(value: string) {
   return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 }
 async function startOidc() {
-  if (!OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET) return json({ok:false,error:"Máy chủ chưa cấu hình Telegram OIDC Client ID/Secret."},503);
+  if (!OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET) return Response.redirect(SITE_URL + "/?auth_error=telegram_oidc_not_configured#/admin",302);
   const state = randomToken(32), nonce = randomToken(32), verifier = randomToken(48);
   const expires_at = new Date(Date.now()+5*60*1000).toISOString();
   await writeSetting("telegram_oidc_state_"+await hash(state), JSON.stringify({nonce,verifier,expires_at}));
