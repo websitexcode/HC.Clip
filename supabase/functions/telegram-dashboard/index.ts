@@ -107,7 +107,7 @@ async function finishOidc(req: Request) {
     issuer:TELEGRAM_ISSUER, audience:OIDC_CLIENT_ID, algorithms:["RS256","ES256"], requiredClaims:["exp","sub"]
   });
   if (payload.nonce !== saved.nonce) throw new Error("Telegram OIDC nonce không hợp lệ.");
-  if (String(payload.id ?? "") !== ADMIN_ID) throw new Error("Tài khoản Telegram này không có quyền quản trị HC.CLIP.");
+  if (String(payload.sub) !== ADMIN_ID) throw new Error("Tài khoản Telegram này không có quyền quản trị HC.CLIP.");
   const sessionToken = randomToken(32);
   const expires_at = new Date(Date.now()+8*60*60*1000).toISOString();
   await writeSetting("telegram_admin_session_"+await hash(sessionToken), JSON.stringify({telegram_id:ADMIN_ID,expires_at,auth_method:"telegram_oidc"}));
