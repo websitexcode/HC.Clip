@@ -12,7 +12,7 @@ const OIDC_CLIENT_SECRET = Deno.env.get("TELEGRAM_OIDC_CLIENT_SECRET") ?? "";
 const SITE_URL = Deno.env.get("HC_CLIP_SITE_URL") ?? "https://websitexcode.github.io/HC.Clip";
 const CALLBACK_URL = Deno.env.get("TELEGRAM_OIDC_REDIRECT_URI") ?? URL + "/functions/v1/telegram-dashboard?action=callback";
 const TELEGRAM_ISSUER = "https://oauth.telegram.org";
-const TELEGRAM_JWKS = createRemoteJWKSet(new URL(TELEGRAM_ISSUER + "/.well-known/jwks.json"));
+const TELEGRAM_JWKS = createRemoteJWKSet(new globalThis.URL(TELEGRAM_ISSUER + "/.well-known/jwks.json"));
 const API = "https://api.telegram.org/bot" + BOT_TOKEN;
 const adminDb = createClient(URL, SERVICE, { auth: { persistSession: false } });
 const cors = {
@@ -76,7 +76,7 @@ async function startOidc() {
   const state = randomToken(32), nonce = randomToken(32), verifier = randomToken(48);
   const expires_at = new Date(Date.now()+5*60*1000).toISOString();
   await writeSetting("telegram_oidc_state_"+await hash(state), JSON.stringify({nonce,verifier,expires_at}));
-  const auth = new URL(TELEGRAM_ISSUER + "/auth");
+  const auth = new globalThis.URL(TELEGRAM_ISSUER + "/auth");
   auth.search = new URLSearchParams({
     client_id: OIDC_CLIENT_ID, redirect_uri: CALLBACK_URL, response_type:"code",
     scope:"openid profile", state, nonce, code_challenge:await sha256b64(verifier),
@@ -85,7 +85,7 @@ async function startOidc() {
   return Response.redirect(auth.toString(),302);
 }
 async function finishOidc(req: Request) {
-  const url = new URL(req.url);
+  const url = new globalThis.URL(req.url);
   if (url.searchParams.get("error")) return Response.redirect(SITE_URL + "/?auth_error=" + encodeURIComponent(url.searchParams.get("error")!) + "#/admin",302);
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
@@ -104,7 +104,7 @@ async function finishOidc(req: Request) {
   const tokens = await tokenResponse.json();
   if (!tokenResponse.ok || !tokens.id_token) throw new Error(tokens.error_description || tokens.error || "Telegram không cấp ID token.");
   const { payload } = await jwtVerify(tokens.id_token, TELEGRAM_JWKS, {
-    issuer:TELEGRAM_ISSUER, audience:OIDC_CLIENT_ID, algorithms:["RS256","ES256"]
+    issuer:TELEGRAM_ISSUER, audience:OIDC_CLIENT_ID, algorithms:["RS256","ES256"], requiredClaims:["exp","sub"]
   });
   if (payload.nonce !== saved.nonce) throw new Error("Telegram OIDC nonce không hợp lệ.");
   if (String(payload.id ?? "") !== ADMIN_ID) throw new Error("Tài khoản Telegram này không có quyền quản trị HC.CLIP.");
@@ -176,7 +176,7 @@ async function status() {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const requestUrl = new URL(req.url);
+  const requestUrl = new globalThis.URL(req.url);
   if (req.method === "GET" && requestUrl.searchParams.get("action") === "login_start") return await startOidc();
   if (req.method === "GET" && requestUrl.searchParams.get("action") === "callback") {
     try { return await finishOidc(req); }
