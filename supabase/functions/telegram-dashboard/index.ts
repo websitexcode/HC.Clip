@@ -111,9 +111,9 @@ async function finishOidc(req: Request) {
   const sessionToken = randomToken(32);
   const expires_at = new Date(Date.now()+8*60*60*1000).toISOString();
   await writeSetting("telegram_admin_session_"+await hash(sessionToken), JSON.stringify({telegram_id:ADMIN_ID,expires_at,auth_method:"telegram_oidc"}));
-  const ticket = randomToken(32);
-  await writeSetting("telegram_admin_ticket_"+await hash(ticket), JSON.stringify({session_token:sessionToken,expires_at:new Date(Date.now()+90*1000).toISOString()}));
-  return Response.redirect(SITE_URL + "/?hc_ticket=" + encodeURIComponent(ticket) + "#/admin",302);
+  const handoff = randomToken(32);
+  await writeSetting("telegram_admin_handoff_"+await hash(handoff), JSON.stringify({session_token:sessionToken,expires_at:new Date(Date.now()+90*1000).toISOString()}));
+  return Response.redirect(SITE_URL + "/?session_handoff=" + encodeURIComponent(handoff) + "#/admin",302);
 }
 async function telegram(method: string, body?: Record<string, unknown>) {
   const response = await fetch(API + "/" + method, body ? {
@@ -185,45 +185,16 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
   try {
     const body = await req.json();
-    if (body.action === "consume_ticket") {
-      const ticket = String(body.ticket ?? "");
-      if (!ticket) throw new Error("Thiếu mã xác nhận đăng nhập.");
-      const key = "telegram_admin_ticket_"+await hash(ticket);
+    if (body.action === "consume_handoff") {
+      const handoff = String(body.handoff ?? "");
+      if (!handoff) throw new Error("Thiếu dữ liệu bàn giao phiên đăng nhập.");
+      const key = "telegram_admin_handoff_"+await hash(handoff);
       const raw = await readSetting(key);
       await writeSetting(key,null);
-      if (!raw) throw new Error("Mã xác nhận đã dùng hoặc hết hạn.");
+      if (!raw) throw new Error("Liên kết bàn giao phiên đã dùng hoặc hết hạn.");
       const pending = JSON.parse(raw);
-      if (Date.parse(pending.expires_at) <= Date.now()) throw new Error("Mã xác nhận đã hết hạn.");
+      if (Date.parse(pending.expires_at) <= Date.now()) throw new Error("Liên kết bàn giao phiên đã hết hạn.");
       return json({ok:true,session_token:pending.session_token});
-    }
-    if (body.action === "login_start") {
-      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      const rateKey = "telegram_login_rate_" + await hash(ip);
-      const rateRaw = await readSetting(rateKey);
-      let rate: any = {};
-      try { rate = rateRaw ? JSON.parse(rateRaw) : {}; } catch {}
-      if (rate.expires_at && Date.parse(rate.expires_at) > Date.now() && Number(rate.count) >= 5)
-        return json({ ok:false, error:"Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau một phút." },429);
-      const nextRate = {count: rate.expires_at && Date.parse(rate.expires_at)>Date.now() ? Number(rate.count||0)+1 : 1, expires_at: rate.expires_at && Date.parse(rate.expires_at)>Date.now() ? rate.expires_at : new Date(Date.now()+60000).toISOString()};
-      await writeSetting(rateKey, JSON.stringify(nextRate));
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const bytes = crypto.getRandomValues(new Uint8Array(10));
-      const code = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
-      const expires_at = new Date(Date.now()+5*60*1000).toISOString();
-      await writeSetting("telegram_login_challenge_"+await hash(code), JSON.stringify({status:"pending",expires_at}));
-      return json({ok:true,code,expires_at,bot_url:"https://t.me/hc_clip_bot"});
-    }
-    if (body.action === "login_status") {
-      const code = String(body.code ?? "").trim().toUpperCase();
-      if (!/^[A-HJ-NP-Z2-9]{10}$/.test(code)) throw new Error("Mã đăng nhập không hợp lệ.");
-      const key = "telegram_login_challenge_"+await hash(code);
-      const raw = await readSetting(key);
-      if (!raw) return json({ok:true,status:"expired"});
-      const challenge = JSON.parse(raw);
-      if (Date.parse(challenge.expires_at) <= Date.now()) { await writeSetting(key,null); return json({ok:true,status:"expired"}); }
-      if (challenge.status !== "verified" || !challenge.session_token) return json({ok:true,status:"pending"});
-      await writeSetting(key,null);
-      return json({ok:true,status:"verified",session_token:challenge.session_token,expires_at:challenge.session_expires_at});
     }
     await authenticate(req);
     if (body.action === "logout") {
