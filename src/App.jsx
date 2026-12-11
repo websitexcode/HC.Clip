@@ -95,7 +95,7 @@ function App() {
         const mapped = await Promise.all(rows.map(async row => {
           let image = "";
           if (row.poster_path) {
-            if (/^https?:\\/\\//i.test(row.poster_path)) image = row.poster_path;
+            if (/^https?:\/\//i.test(row.poster_path)) image = row.poster_path;
             else { try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ } }
           }
           return { ...row, image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video" };
