@@ -228,7 +228,7 @@ function App() {
   }
 
   if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />;
-  if (telegramRoute) return <TelegramReader onBack={() => { window.location.hash = ""; setTelegramRoute(false); }} />;
+  if (telegramRoute) return <TelegramReader isAdmin={isAdmin} onBack={() => { window.location.hash = ""; setTelegramRoute(false); }} />;
 
   return <div className="app-shell">
     <header className="topbar">
