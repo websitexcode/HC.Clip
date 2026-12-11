@@ -584,3 +584,73 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 
 .admin-telegram-widget{display:flex;justify-content:center;min-height:44px;align-items:center;padding:8px;border:1px solid #329bd1;background:#142a38}
 .admin-telegram-widget iframe{max-width:100%}
+
+
+/* Homepage admin upload shortcut */
+.admin-shortcut { display: inline-flex; align-items: center; gap: 7px; }
+.home-upload-cta {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 5.4% 38px;
+  padding: 22px 24px;
+  border: 1px solid #482126;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #211013 0%, #151313 58%, #101010 100%);
+}
+.home-upload-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #3a1117;
+  color: #ff626a;
+}
+.home-upload-copy { min-width: 0; }
+.home-upload-copy > span {
+  color: #ff626a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+.home-upload-copy h2 {
+  margin: 5px 0 4px;
+  color: #fff;
+  font: 800 18px Manrope, sans-serif;
+}
+.home-upload-copy p {
+  max-width: 720px;
+  margin: 0;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.home-upload-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 5px;
+  background: #e50914;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.home-upload-button:hover { background: #ff1b26; }
+@media (max-width: 640px) {
+  .admin-shortcut { padding: 7px 9px; font-size: 11px; white-space: nowrap; }
+  .home-upload-cta { margin: 0 5% 28px; padding: 16px; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .home-upload-icon { width: 40px; height: 40px; flex-basis: 40px; }
+  .home-upload-copy { flex: 1; min-width: 0; }
+  .home-upload-copy h2 { font-size: 15px; }
+  .home-upload-copy p { font-size: 11px; }
+  .home-upload-button { width: 100%; margin: 2px 0 0; }
+}
