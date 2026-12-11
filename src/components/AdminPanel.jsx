@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Hls from "hls.js";
 import { ArrowLeft, Film, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
 import { createVideo, deleteVideo, updateVideo, uploadVideoAsset } from "../lib/catalog.js";
@@ -25,6 +26,33 @@ export default function AdminPanel({ onClose }) {
   const [sourceReview, setSourceReview] = useState([]);
   const [providerEndpoint, setProviderEndpoint] = useState("");
   const [providerResult, setProviderResult] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("https://shark.hdcdn.store/1796939207/jLMWoK3RKZnjGUIyM0M-sA/hls/1264243/index.m3u8");
+  const [activePreviewUrl, setActivePreviewUrl] = useState("");
+  const previewRef = useRef(null);
+
+  useEffect(() => {
+    const video = previewRef.current;
+    if (!video || !activePreviewUrl) return undefined;
+    if (!/\\.m3u8(?:$|[?#])/i.test(activePreviewUrl)) {
+      video.src = activePreviewUrl;
+      return undefined;
+    }
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = activePreviewUrl;
+      return undefined;
+    }
+    if (!Hls.isSupported()) {
+      setError("Trình duyệt không hỗ trợ HLS. Hãy thử Safari hoặc trình duyệt hỗ trợ HLS.");
+      return undefined;
+    }
+    const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+    hls.loadSource(activePreviewUrl);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (data.fatal) setError("Không tải được luồng HLS. Nguồn có thể hết hạn hoặc máy chủ chặn CORS/Referer.");
+    });
+    return () => hls.destroy();
+  }, [activePreviewUrl]);
 
   function analyzeBulkUrls() {
     const reviewed = reviewSourceUrls(bulkUrls);
@@ -192,6 +220,12 @@ export default function AdminPanel({ onClose }) {
     <header className="admin-header"><div><button className="admin-back" onClick={onClose}><ArrowLeft size={17}/> Quay lại HC.Clip</button><p className="section-kicker">QUẢN TRỊ NỘI DUNG</p><h1>Video Studio</h1></div><button className="modal-close admin-close" onClick={onClose} aria-label="Đóng"><X/></button></header>
     <div className="admin-stats"><div><Film/><strong>{items.length}</strong><span>Tổng video</span></div><div><strong>{items.filter(v => v.status === "published").length}</strong><span>Đã xuất bản</span></div><div><strong>{items.filter(v => v.status === "draft").length}</strong><span>Bản nháp</span></div></div>
     {(error || notice) && <p className={error ? "admin-alert error" : "admin-alert"}>{error || notice}</p>}
+    <section className="admin-import"><div className="admin-list-head"><h2>Xem thử video trực tiếp</h2><span>HLS / MP4 / WEBM</span></div>
+      <p>Dán link media trực tiếp để phát thử ngay tại đây. Khung này không tự lưu hoặc xuất bản video.</p>
+      <input value={previewUrl} onChange={e => setPreviewUrl(e.target.value)} placeholder="https://server.example/video/index.m3u8" />
+      <button className="admin-secondary" disabled={!/^https?:\\/\\//i.test(previewUrl.trim())} onClick={() => { setError(""); setActivePreviewUrl(previewUrl.trim()); if (previewRef.current) { previewRef.current.pause(); previewRef.current.removeAttribute("src"); previewRef.current.load(); } }}>Xem thử video</button>
+      {activePreviewUrl && <video ref={previewRef} controls playsInline preload="metadata" style={{ display: "block", width: "100%", maxHeight: "min(60vh, 520px)", marginTop: 14, background: "#000", borderRadius: 10 }} />}
+    </section>
     <section className="admin-import"><div className="admin-list-head"><h2>Kiểm tra hàng loạt URL</h2><span>URL REVIEW</span></div>
       <p>Dán URL, mỗi dòng một địa chỉ. Hệ thống loại trùng và chặn URL có từ khóa liên quan trẻ vị thành niên. URL còn lại vẫn phải được kiểm tra thủ công về nội dung, độ tuổi và quyền nhúng/phân phối; công cụ không tự thu thập trang bên ngoài.</p>
       <textarea rows="5" value={bulkUrls} onChange={e => setBulkUrls(e.target.value)} placeholder={"https://example.com/video/123\nhttps://example.org/embed/456"} />
