@@ -14,13 +14,16 @@ function formatDate(value) {
   } catch { return ""; }
 }
 
-export default function TelegramReader({ onBack }) {
+export default function TelegramReader({ onBack, isAdmin = false }) {
   const [posts, setPosts] = useState([]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [importingIds, setImportingIds] = useState([]);
+  const [importedIds, setImportedIds] = useState([]);
+  const [importMessages, setImportMessages] = useState({});
 
   const loadPosts = useCallback(async (quiet = false) => {
     if (!isSupabaseConfigured || !supabase) {
@@ -53,12 +56,38 @@ export default function TelegramReader({ onBack }) {
       setPosts([]);
     } else {
       setPosts(allPosts);
+      if (isAdmin) {
+        const { data: imported } = await supabase.from("videos").select("telegram_post_id").not("telegram_post_id", "is", null);
+        setImportedIds((imported || []).map(row => row.telegram_post_id));
+      }
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
+
+  const importVideoAsDraft = async post => {
+    const confirmed = window.confirm(
+      "Xác nhận quyền sử dụng nội dung này? Chỉ tiếp tục nếu HC.Clip có quyền lưu trữ/phân phối video, đã có sự đồng ý cần thiết và nội dung không vi phạm quyền của bên thứ ba. Video sẽ được nhập ở trạng thái BẢN NHÁP, chưa công khai."
+    );
+    if (!confirmed) return;
+    setImportingIds(ids => [...ids, post.id]);
+    setImportMessages(messages => ({ ...messages, [post.id]: "" }));
+    const media = mediaUrl(post.media_file_id);
+    const { data, error } = await supabase.rpc("import_telegram_video", {
+      p_post_id: post.id,
+      p_media_url: media,
+      p_rights_confirmed: true
+    });
+    setImportingIds(ids => ids.filter(id => id !== post.id));
+    if (error) {
+      setImportMessages(messages => ({ ...messages, [post.id]: error.message || "Không thể nhập video." }));
+      return;
+    }
+    setImportedIds(ids => [...ids, post.id]);
+    setImportMessages(messages => ({ ...messages, [post.id]: "Đã nhập vào Video Studio dưới dạng bản nháp." }));
+  };
 
   const counts = useMemo(() => ({
     all: posts.length,
@@ -112,7 +141,13 @@ export default function TelegramReader({ onBack }) {
         {post.media_type === "audio" && post.media_file_id && <div className="telegram-audio"><audio controls preload="none" src={mediaUrl(post.media_file_id)}/></div>}
         {post.media_type === "document" && <div className="telegram-document"><FileText size={25}/><div><strong>{post.file_name || "Tệp đính kèm"}</strong><small>{post.mime_type || "Tệp Telegram"}</small></div></div>}
         {post.text_content && <p className="telegram-post-copy">{post.text_content}</p>}
-        <div className="telegram-post-footer"><span>{post.media_type === "text" ? "BÀI VIẾT" : post.media_type.toUpperCase()}</span><a href={post.telegram_permalink || CHANNEL_URL} target="_blank" rel="noreferrer">Xem bài gốc <ExternalLink size={13}/></a></div>
+        {isAdmin && post.media_type === "video" && post.media_file_id && <div className="telegram-import-row">
+          <button className="telegram-import-button" disabled={importingIds.includes(post.id) || importedIds.includes(post.id)} onClick={() => importVideoAsDraft(post)}>
+            {importingIds.includes(post.id) ? "Đang nhập..." : importedIds.includes(post.id) ? "Đã nhập bản nháp" : "Nhập video vào HC.CLIP"}
+          </button>
+          {importMessages[post.id] && <small className={importedIds.includes(post.id) ? "success" : "error"}>{importMessages[post.id]}</small>}
+        </div>}
+                <div className="telegram-post-footer"><span>{post.media_type === "text" ? "BÀI VIẾT" : post.media_type.toUpperCase()}</span><a href={post.telegram_permalink || CHANNEL_URL} target="_blank" rel="noreferrer">Xem bài gốc <ExternalLink size={13}/></a></div>
       </article>)}
     </section>}
     {!loading && !error && visible.length === 0 && <div className="telegram-state">
