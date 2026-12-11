@@ -22,7 +22,6 @@ export default function AdminLoginPage({ onBack, renderAuthorized }) {
   useEffect(()=>{
     const token=localStorage.getItem("hcclip_telegram_admin_session");
     if(!token) return;
-    request({action:"status"}).catch(()=>{});
     fetch(API,{method:"POST",headers:{"content-type":"application/json",apikey:KEY,authorization:`Bearer ${token}`},body:JSON.stringify({action:"status"})})
       .then(r=>r.json()).then(data=>{if(data.ok)setAuthorized(true);else localStorage.removeItem("hcclip_telegram_admin_session");})
       .catch(()=>localStorage.removeItem("hcclip_telegram_admin_session"));
