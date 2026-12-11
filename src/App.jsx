@@ -5,6 +5,7 @@ import { catalog, categories } from "./data/catalog.js";
 import AuthModal from "./components/AuthModal.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
 import AdminLoginPage from "./components/AdminLoginPage.jsx";
+import TelegramReader from "./components/TelegramReader.jsx";
 import { isSupabaseConfigured, supabase } from "./lib/supabase.js";
 import { getPublishedVideos, getVideoPlaybackUrl } from "./lib/catalog.js";
 
@@ -36,9 +37,13 @@ function App() {
   });
   const [ageDenied, setAgeDenied] = useState(false);
   const [adminRoute, setAdminRoute] = useState(() => window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
+  const [telegramRoute, setTelegramRoute] = useState(() => window.location.hash === "#/telegram");
 
   useEffect(() => {
-    const syncRoute = () => setAdminRoute(window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
+    const syncRoute = () => {
+      setAdminRoute(window.location.hash === "#/admin" || new URLSearchParams(window.location.search).get("admin") === "1");
+      setTelegramRoute(window.location.hash === "#/telegram");
+    };
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
   }, []);
@@ -189,6 +194,7 @@ function App() {
   }
 
   if (adminRoute) return <AdminLoginPage onBack={() => { window.location.hash = ""; setAdminRoute(false); }} />;
+  if (telegramRoute) return <TelegramReader onBack={() => { window.location.hash = ""; setTelegramRoute(false); }} />;
 
   return <div className="app-shell">
     <header className="topbar">
@@ -197,6 +203,7 @@ function App() {
       <nav className={mobileMenu ? "nav-links open" : "nav-links"}>
         <button className={!showSaved && activeCategory === "Tất cả" ? "nav-active" : ""} onClick={() => {setShowSaved(false);setActiveCategory("Tất cả");}}>Trang chủ</button>
         <button onClick={() => {setShowSaved(false);setActiveCategory("Documentary");}}>Khám phá</button>
+        <button onClick={() => { window.location.hash = "/telegram"; setTelegramRoute(true); }}>Telegram Reader</button>
         <button className={showSaved ? "nav-active" : ""} onClick={() => setShowSaved(true)}>Danh sách của tôi</button>
       </nav>
       <div className="top-actions">
