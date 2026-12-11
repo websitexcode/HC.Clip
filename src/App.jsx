@@ -87,7 +87,7 @@ function App() {
           if (/^https?:\/\//i.test(row.poster_path)) image = row.poster_path;
           else { try { image = await getVideoPlaybackUrl(row.poster_path, 1800); } catch { /* poster optional */ } }
         }
-        return { ...row, image: image || catalog[0].image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
+        return { ...row, image, year: row.release_year || "—", match: "HC.CLIP", duration: row.duration_seconds ? `${Math.floor(row.duration_seconds / 60)} phút` : "Video", };
       }));
       if (alive) setRemoteCatalog(mapped);
     }).catch(() => { if (alive) setRemoteCatalog([]); });
@@ -218,7 +218,7 @@ function App() {
     </header>
 
     <main>
-      {featured && !showSaved && !query && activeCategory === "Tất cả" && <section className="hero" style={{backgroundImage: `linear-gradient(90deg, #090909 0%, rgba(9,9,9,.78) 38%, rgba(9,9,9,.12) 78%), linear-gradient(0deg, #090909 0%, transparent 38%), url(${featured.image})`}}>
+      {featured && !showSaved && !query && activeCategory === "Tất cả" && <section className="hero" style={{backgroundImage: featured.image ? `linear-gradient(90deg, #090909 0%, rgba(9,9,9,.78) 38%, rgba(9,9,9,.12) 78%), linear-gradient(0deg, #090909 0%, transparent 38%), url(${featured.image})` : `linear-gradient(135deg, #211522, #09080c)`}}>
         <div className="hero-content">
           <div className="eyebrow"><Sparkles size={14}/> HC.CLIP ORIGINAL</div>
           <div className="hero-kicker">PHIM NỔI BẬT</div>
@@ -247,7 +247,7 @@ function App() {
         <div className="category-strip">{categories.map(cat => <button key={cat} className={activeCategory === cat && !showSaved ? "chip selected" : "chip"} onClick={() => {setActiveCategory(cat);setShowSaved(false);}}>{cat}</button>)}</div>
         <div className="movie-grid">
           {visible.map((item, index) => <article className="movie-card" key={item.id} style={{animationDelay: `${index * 45}ms`}}>
-            <button className="poster" onClick={() => setSelected(item)} style={{backgroundImage: `url(${item.image})`}}>
+            <button className="poster" onClick={() => setSelected(item)} style={{backgroundImage: item.image ? `url(${item.image})` : `linear-gradient(135deg, #241722, #0b0a0d)`}}>
               <span className="poster-shade"/><span className="play-circle"><Play fill="currentColor" size={19}/></span><span className="poster-tag">{item.genre}</span>
             </button>
             <div className="card-info"><div><h3>{item.title}</h3><p><span>{item.match}</span><span>{item.year}</span><span>{item.duration}</span></p></div>
