@@ -11,6 +11,29 @@ const emptyForm = { title: "", slug: "", description: "", genre: "Drama", releas
 const slugify = value => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const TELEGRAM_MEDIA_URL = `${supabase?.supabaseUrl || ""}/functions/v1/telegram-media`;
 const telegramMediaUrl = fileId => `${TELEGRAM_MEDIA_URL}?file_id=${encodeURIComponent(fileId)}`;
+async function createPosterFromVideo(file) {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const video = document.createElement("video");
+    video.muted = true; video.playsInline = true; video.preload = "auto"; video.src = objectUrl;
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve;
+      video.onerror = () => reject(new Error("Không đọc được khung hình video."));
+    });
+    if (video.duration > 1) {
+      video.currentTime = Math.min(1, video.duration / 3);
+      await new Promise(resolve => { video.onseeked = resolve; setTimeout(resolve, 1200); });
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.min(video.videoWidth || 640, 1280);
+    canvas.height = Math.round(canvas.width * (video.videoHeight || 360) / (video.videoWidth || 640));
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
+    return blob ? new File([blob], `${file.name.replace(/\\.[^.]+$/, "") || "hcclip"}-poster.webp`, { type: "image/webp" }) : null;
+  } catch { return null; }
+  finally { URL.revokeObjectURL(objectUrl); }
+}
+
 const isValidPreviewUrl = value => {
   const trimmed = value.trim();
   try {
@@ -26,7 +49,6 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [videoFile, setVideoFile] = useState(null);
-  const [posterFile, setPosterFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -244,18 +266,21 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
 
   function startEdit(item) {
     setEditing(item.id); setForm({ ...emptyForm, ...item });
-    setVideoFile(null); setPosterFile(null); setNotice(""); setError("");
+    setVideoFile(null); setNotice(""); setError("");
   }
   function resetForm() {
-    setEditing(null); setForm(emptyForm); setVideoFile(null); setPosterFile(null);
+    setEditing(null); setForm(emptyForm); setVideoFile(null);
   }
   async function save(event) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       let video_path = form.video_path || null;
       let poster_path = form.poster_path || null;
-      if (videoFile) video_path = await uploadVideoAsset(videoFile, "videos");
-      if (posterFile) poster_path = await uploadVideoAsset(posterFile, "posters");
+      if (videoFile) {
+        video_path = await uploadVideoAsset(videoFile, "videos");
+        const generatedPoster = await createPosterFromVideo(videoFile);
+        if (generatedPoster) poster_path = await uploadVideoAsset(generatedPoster, "posters");
+      }
       const payload = {
         title: form.title.trim(), slug: (form.slug || slugify(form.title)).trim(),
         description: form.description.trim(), genre: form.genre,
@@ -355,10 +380,10 @@ export default function AdminPanel({ onClose, focusUpload = false }) {
         <label>Mô tả<textarea rows="3" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
         <div className="admin-fields"><label>Thể loại<input value={form.genre} onChange={e => setForm({ ...form, genre: e.target.value })}/></label><label>Năm<input type="number" value={form.release_year ?? ""} onChange={e => setForm({ ...form, release_year: e.target.value })}/></label><label>Thời lượng (giây)<input type="number" min="0" value={form.duration_seconds ?? ""} onChange={e => setForm({ ...form, duration_seconds: e.target.value })}/></label><label>Phân loại<select value={form.rating} onChange={e => setForm({ ...form, rating: e.target.value })}><option>Tất cả</option><option>13+</option><option>16+</option><option>18+</option></select></label></div>
         <label className="admin-upload"><span><Upload size={17}/> Tệp video (MP4/WebM/MOV)</span><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e => setVideoFile(e.target.files?.[0] || null)}/>{videoFile && <small>{videoFile.name}</small>}</label>
-        <label className="admin-upload"><span><Upload size={17}/> Poster (JPG/PNG/WebP)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPosterFile(e.target.files?.[0] || null)}/>{posterFile && <small>{posterFile.name}</small>}</label>
+        <p className="admin-auto-poster">HC.Clip tự tạo ảnh đại diện từ khung hình video. Không cần tải ảnh/poster riêng.</p>
         <label>Trạng thái<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}><option value="draft">Bản nháp</option><option value="published">Xuất bản</option><option value="archived">Lưu trữ</option></select></label>
         <button className="btn btn-light admin-save" disabled={busy}>{busy ? "Đang lưu..." : editing ? "Lưu thay đổi" : <><Plus size={17}/> Tạo video</>}</button>
-      </form><p className="admin-footnote">Chỉ tải lên video và hình ảnh mà HC.Clip có quyền lưu trữ và phân phối. Bucket lưu trữ đang ở chế độ riêng tư.</p>
+      </form><p className="admin-footnote">Chỉ tải lên video mà HC.Clip có quyền lưu trữ và phân phối. Ảnh đại diện được tự động trích xuất từ video. Bucket lưu trữ đang ở chế độ riêng tư.</p>
     </section></div>
   </section></div>;
 }
