@@ -29,7 +29,7 @@ async function createPosterFromVideo(file) {
     canvas.height = Math.round(canvas.width * (video.videoHeight || 360) / (video.videoWidth || 640));
     canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
-    return blob ? new File([blob], `${file.name.replace(/\\.[^.]+$/, "") || "hcclip"}-poster.webp`, { type: "image/webp" }) : null;
+    return blob ? new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "hcclip"}-poster.webp`, { type: "image/webp" }) : null;
   } catch { return null; }
   finally { URL.revokeObjectURL(objectUrl); }
 }
