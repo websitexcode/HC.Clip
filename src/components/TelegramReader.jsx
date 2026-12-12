@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, FileText, Image as ImageIcon, Play, RadioTower, RefreshCw, Search, Video } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, Image as ImageIcon, RadioTower, RefreshCw, Search, Video } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const CHANNEL_URL = "https://t.me/group_hcclip";
@@ -50,7 +50,7 @@ export default function TelegramReader({ onBack, isAdmin = false }) {
     }
     setLoading(false);
     setRefreshing(false);
-  }, [isAdmin]);
+  }, []);
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
 
