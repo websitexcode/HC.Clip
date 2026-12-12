@@ -19,15 +19,15 @@ The panel calls:
 
 `POST /functions/v1/hxx-catalog-sync`
 
-Body: `{"action":"status"}` or `{"action":"sync"}`.
+Body actions: `status`, `pending`, `sync`, and `review`. The review action accepts `metadata`, `stream`, or `reject` decisions plus the required rights evidence fields.
 
 Each sync call commits one 100-row batch. The dashboard processes up to ten batches per click, then can be clicked again. If the browser or network stops, the next click resumes from the persisted cursor.
 
 ## Catalog and publication rules
 
-Imported rows are always created as `rights_status = 'pending_review'` and `publication_status = 'hidden'`. No playback URL is created during import. The Telegram file ID is kept in private JSON metadata; the poster URL is stored separately. Changed metadata resets approval and hides the row again.
+Imported rows are always created as `rights_status = 'pending_review'` and `publication_status = 'hidden'`. No playback URL is created during import. The Telegram file ID is kept in private JSON metadata; the poster URL is stored separately. Changed metadata resets approval, clears evidence and hides the row again.
 
-Only rows marked published with `approved_metadata` or `approved_stream` are returned by the public search RPC. The playback URL is returned only for `approved_stream`. Admins must verify distribution rights, performer age and consent before changing those states.
+Only rows marked published with `approved_metadata` or `approved_stream` and non-expired rights are returned by the public search RPC. The playback URL is returned only for `approved_stream`. `hxx-playback?id=<catalog-uuid>` checks publication state, rights state and expiry on every request before proxying Telegram media. Admins must verify distribution rights, performer age and consent before changing those states.
 
 ## Public HXX website
 
