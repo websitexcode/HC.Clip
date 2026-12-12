@@ -768,3 +768,10 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 
 .bot-review-check{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:10px;letter-spacing:0!important;font-weight:500!important;color:#d7d7dc!important;line-height:1.5}
 .bot-review-check input{width:auto!important;flex:0 0 auto;accent-color:#e50914}
+
+.telegram-video-pending{width:100%;min-height:160px;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:10px;background:#090a0d;color:#ddd;text-align:center}
+.telegram-video-pending img{width:100%;max-height:240px;object-fit:cover;opacity:.82}
+.telegram-video-pending div{display:grid;gap:5px;padding:12px}
+.telegram-video-pending strong{font-size:12px}
+.telegram-video-pending small,.telegram-review-note{color:#a99a7d;font-size:10px;line-height:1.5}
+.telegram-review-note{padding:8px 10px;border:1px solid #393127;border-radius:7px;background:#17140f}
