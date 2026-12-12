@@ -69,7 +69,87 @@ Deno.serve(async (req: Request) => {
       const { count, error } = await db.from("hxx_source_catalog")
         .select("id", { count: "exact", head: true }).eq("source_id", "telegram-hub");
       if (error) throw error;
-      return json({ ok: true, job, catalog_count: count ?? 0, batch_size: 100 });
+      const { count: pendingCount, error: pendingError } = await db.from("hxx_source_catalog")
+        .select("id", { count: "exact", head: true })
+        .eq("source_id", "telegram-hub").eq("rights_status", "pending_review");
+      if (pendingError) throw pendingError;
+      return json({ ok: true, job, catalog_count: count ?? 0, pending_count: pendingCount ?? 0, batch_size: 100 });
+    }
+
+    if (action === "pending") {
+      const { data: items, error } = await db.from("hxx_source_catalog")
+        .select("id,title,description,category,duration_seconds,poster_url,metadata,created_at")
+        .eq("source_id", "telegram-hub")
+        .eq("rights_status", "pending_review")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return json({ ok: true, items: items ?? [] });
+    }
+
+    if (action === "review") {
+      const id = String(body.id ?? "");
+      const decision = String(body.decision ?? "");
+      if (!id) return json({ ok: false, error: "Thiếu mã video cần duyệt." }, 400);
+      const { data: item, error: itemError } = await db.from("hxx_source_catalog")
+        .select("id,metadata")
+        .eq("id", id).eq("source_id", "telegram-hub").single();
+      if (itemError) throw itemError;
+
+      if (decision === "reject") {
+        const { error } = await db.from("hxx_source_catalog").update({
+          rights_status: "rejected", publication_status: "hidden", playback_url: null,
+          reviewed_at: new Date().toISOString(), reviewed_by: ADMIN_TELEGRAM_ID, updated_at: new Date().toISOString(),
+        }).eq("id", id);
+        if (error) throw error;
+        return json({ ok: true, decision, id });
+      }
+
+      if (decision !== "metadata" && decision !== "stream") {
+        return json({ ok: false, error: "Quyết định duyệt không hợp lệ." }, 400);
+      }
+      const rightsHolder = String(body.rights_holder ?? "").trim().slice(0, 240);
+      const licenseReference = String(body.license_reference ?? "").trim().slice(0, 240);
+      const evidenceUrl = String(body.rights_evidence_url ?? "").trim();
+      const ageVerified = body.performer_age_verified === true;
+      const consentVerified = body.performer_consent_verified === true;
+      if (!rightsHolder || !licenseReference || !/^https:\/\//i.test(evidenceUrl) || !ageVerified || !consentVerified) {
+        return json({ ok: false, error: "Cần chủ sở hữu quyền, mã giấy phép, URL bằng chứng HTTPS và xác nhận đủ tuổi/đồng thuận." }, 400);
+      }
+      let expiresAt: string | null = null;
+      if (body.rights_expires_at) {
+        const date = new Date(String(body.rights_expires_at));
+        if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+          return json({ ok: false, error: "Ngày hết hạn quyền không hợp lệ hoặc đã qua." }, 400);
+        }
+        expiresAt = date.toISOString();
+      }
+      const fileId = String(item.metadata?.telegram_file_id ?? "");
+      if (decision === "stream" && !fileId) {
+        return json({ ok: false, error: "Bản ghi không có Telegram file ID để tạo nguồn phát." }, 400);
+      }
+      const patch: Record<string, unknown> = {
+        rights_status: decision === "stream" ? "approved_stream" : "approved_metadata",
+        publication_status: "published",
+        playback_url: decision === "stream"
+          ? `${SUPABASE_URL}/functions/v1/hxx-playback?id=${encodeURIComponent(id)}`
+          : null,
+        rights_holder: rightsHolder,
+        license_reference: licenseReference,
+        rights_evidence_url: evidenceUrl,
+        rights_expires_at: expiresAt,
+        performer_age_verified: ageVerified,
+        performer_consent_verified: consentVerified,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: ADMIN_TELEGRAM_ID,
+        updated_at: new Date().toISOString(),
+      };
+      if (body.category !== undefined) patch.category = String(body.category).trim().slice(0, 120) || "Khác";
+      if (body.title !== undefined) patch.title = String(body.title).trim().slice(0, 240);
+      if (body.description !== undefined) patch.description = String(body.description).trim().slice(0, 10000);
+      const { error } = await db.from("hxx_source_catalog").update(patch).eq("id", id);
+      if (error) throw error;
+      return json({ ok: true, decision, id });
     }
 
     if (action !== "sync") return json({ ok: false, error: "Action không hợp lệ." }, 400);
