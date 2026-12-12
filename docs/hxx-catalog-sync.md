@@ -37,3 +37,6 @@ The HXX homepage calls `hxx_catalog_categories()` and `hxx_search_catalog(query,
 ## Telegram public reader
 
 The public reader no longer selects `telegram_posts` directly. It uses `hxx_telegram_feed`, which returns safe metadata and thumbnail URLs but never raw video file IDs or `raw_message`. A video playback URL is included only for a published, non-expired, evidence-backed `approved_stream` item. Direct anonymous/authenticated table privileges and the old unrestricted read policy are revoked.
+
+
+The automatic post trigger is scoped to the configured channel ID only. It ignores no-op updates, updates catalog metadata when a Telegram post changes, and advances the saved job cursor/counters for newly ingested or changed video posts.
