@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
       if (!id) return json({ ok: false, error: "Thiếu mã video cần duyệt." }, 400);
       const { data: item, error: itemError } = await db.from("hxx_source_catalog")
         .select("id,metadata")
-        .eq("id", id).eq("source_id", "telegram-hub").single();
+        .eq("id", id).eq("source_id", "telegram-hub").eq("rights_status", "pending_review").single();
       if (itemError) throw itemError;
 
       if (decision === "reject") {
