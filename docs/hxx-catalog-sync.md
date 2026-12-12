@@ -11,7 +11,7 @@
 
 ## Admin operation
 
-Open HC.Clip → Bot Control → **Đồng bộ HXX**. The panel reuses the existing Telegram admin session. It can resume the 100-row import, inspect the pending review queue, preview a Telegram item, edit its category, and record a review decision.
+Open HC.Clip → Bot Control → **Đồng bộ HXX**. The panel reuses the existing Telegram admin session. It can resume the 100-row import, inspect the pending review queue, preview a Telegram item, edit its category, and record a review decision. Expired approvals are automatically hidden and returned to the pending queue when the admin opens it.
 
 Approvals require a rights holder, license/contract reference, HTTPS evidence URL, and explicit performer-age and consent checks. Metadata-only approval publishes catalog information but keeps playback disabled. Stream approval creates a catalog-ID playback URL; rejection keeps the item hidden.
 
@@ -27,7 +27,7 @@ Each sync call commits one 100-row batch. The dashboard processes up to ten batc
 
 Imported rows are always created as `rights_status = 'pending_review'` and `publication_status = 'hidden'`. No playback URL is created during import. The Telegram file ID is kept in private JSON metadata; the poster URL is stored separately. Changed metadata resets approval, clears evidence and hides the row again.
 
-Only rows marked published with `approved_metadata` or `approved_stream` and non-expired rights are returned by the public search RPC. The playback URL is returned only for `approved_stream`. `hxx-playback?id=<catalog-uuid>` checks publication state, rights state and expiry on every request before proxying Telegram media. Admins must verify distribution rights, performer age and consent before changing those states.
+Only rows marked published with `approved_metadata` or `approved_stream` and non-expired rights are returned by the public search RPC. The playback URL is returned only for `approved_stream`. `hxx-playback?id=<catalog-uuid>` checks publication state, rights state and expiry on every request before proxying Telegram media. The public listing and Telegram cursor use dedicated B-tree indexes; full-text search uses a GIN index. Admins must verify distribution rights, performer age and consent before changing those states.
 
 ## Public HXX website
 
