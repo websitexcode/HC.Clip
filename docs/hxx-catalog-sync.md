@@ -32,3 +32,8 @@ Only rows marked published with `approved_metadata` or `approved_stream` and non
 ## Public HXX website
 
 The HXX homepage calls `hxx_catalog_categories()` and `hxx_search_catalog(query, category, limit, offset)` using the existing Supabase publishable key. Page size is 24; the API clamps limits to 100 and uses a GIN full-text index plus category/status indexes.
+
+
+## Telegram public reader
+
+The public reader no longer selects `telegram_posts` directly. It uses `hxx_telegram_feed`, which returns safe metadata and thumbnail URLs but never raw video file IDs or `raw_message`. A video playback URL is included only for a published, non-expired, evidence-backed `approved_stream` item. Direct anonymous/authenticated table privileges and the old unrestricted read policy are revoked.
