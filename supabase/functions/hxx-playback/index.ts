@@ -29,10 +29,10 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: item, error } = await db.from("hxx_source_catalog")
-      .select("metadata,rights_status,publication_status,rights_expires_at")
+      .select("metadata,rights_status,publication_status,rights_expires_at,rights_holder,license_reference,rights_evidence_url,performer_age_verified,performer_consent_verified")
       .eq("id", id).maybeSingle();
     if (error) throw error;
-    if (!item || item.publication_status !== "published" || item.rights_status !== "approved_stream") {
+    if (!item || item.publication_status !== "published" || item.rights_status !== "approved_stream" || !String(item.rights_holder ?? "").trim() || !String(item.license_reference ?? "").trim() || !/^https:\/\//i.test(String(item.rights_evidence_url ?? "")) || item.performer_age_verified !== true || item.performer_consent_verified !== true) {
       return new Response("Video is not approved for playback", { status: 404, headers: cors });
     }
     if (item.rights_expires_at && Date.parse(item.rights_expires_at) <= Date.now()) {
