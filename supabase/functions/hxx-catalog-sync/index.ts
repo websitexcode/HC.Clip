@@ -77,6 +77,14 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "pending") {
+      const now = new Date().toISOString();
+      const { error: expiryError } = await db.from("hxx_source_catalog").update({
+        rights_status: "pending_review", publication_status: "hidden",
+        playback_url: null, updated_at: now,
+      }).eq("source_id", "telegram-hub")
+        .in("rights_status", ["approved_metadata", "approved_stream"])
+        .lte("rights_expires_at", now);
+      if (expiryError) throw expiryError;
       const { data: items, error } = await db.from("hxx_source_catalog")
         .select("id,title,description,category,duration_seconds,poster_url,metadata,created_at")
         .eq("source_id", "telegram-hub")
