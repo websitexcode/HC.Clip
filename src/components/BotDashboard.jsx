@@ -26,6 +26,14 @@ export default function BotDashboard({ onBack }) {
   const [tab, setTab] = useState("queue");
   const [catalogSync, setCatalogSync] = useState(null);
   const [syncingCatalog, setSyncingCatalog] = useState(false);
+  const [pendingCatalog, setPendingCatalog] = useState([]);
+  const [selectedCatalogId, setSelectedCatalogId] = useState("");
+  const [reviewForm, setReviewForm] = useState({
+    category: "Khác", rights_holder: "", license_reference: "",
+    rights_evidence_url: "", rights_expires_at: "",
+    performer_age_verified: false, performer_consent_verified: false,
+  });
+  const [reviewingCatalog, setReviewingCatalog] = useState(false);
 
   const callBot = useCallback(async (dashboard_action, payload = {}) => {
     const response = await fetch(API_URL, {method:"POST",headers:{"content-type":"application/json",apikey:API_KEY,authorization:`Bearer ${sessionToken()}`},body:JSON.stringify({action:dashboard_action,...payload})});
@@ -34,7 +42,7 @@ export default function BotDashboard({ onBack }) {
     return data;
   }, []);
 
-  const callCatalogSync = useCallback(async (action) => {
+  const callCatalogSync = useCallback(async (action, payload = {}) => {
     const response = await fetch(CATALOG_SYNC_URL, {
       method: "POST",
       headers: {
@@ -42,12 +50,23 @@ export default function BotDashboard({ onBack }) {
         apikey: API_KEY,
         authorization: `Bearer ${sessionToken()}`,
       },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...payload }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data?.ok) throw new Error(data?.error || "Không kết nối được bộ đồng bộ HXX.");
     return data;
   }, []);
+
+  const refreshPendingCatalog = useCallback(async () => {
+    try {
+      const result = await callCatalogSync("pending");
+      setPendingCatalog(result.items || []);
+      setSelectedCatalogId(current => current && result.items?.some(item => item.id === current)
+        ? current : (result.items?.[0]?.id || ""));
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [callCatalogSync]);
 
   const refreshCatalogSyncStatus = useCallback(async () => {
     try {
@@ -80,6 +99,7 @@ export default function BotDashboard({ onBack }) {
     } finally {
       setSyncingCatalog(false);
       await refreshCatalogSyncStatus();
+      await refreshPendingCatalog();
     }
   }
 
@@ -99,9 +119,19 @@ export default function BotDashboard({ onBack }) {
     catch (e) { setStatus({ ok: false, error: e.message }); setError(e.message); }
   }, [callBot]);
 
-  useEffect(() => { load(); refreshStatus(); refreshCatalogSyncStatus(); }, [load, refreshStatus, refreshCatalogSyncStatus]);
+  useEffect(() => { load(); refreshStatus(); refreshCatalogSyncStatus(); refreshPendingCatalog(); }, [load, refreshStatus, refreshCatalogSyncStatus, refreshPendingCatalog]);
 
   const selected = posts.find(post => post.id === selectedId);
+  const selectedCatalog = pendingCatalog.find(item => item.id === selectedCatalogId);
+
+  useEffect(() => {
+    if (!selectedCatalog) return;
+    setReviewForm({
+      category: selectedCatalog.category || "Khác",
+      rights_holder: "", license_reference: "", rights_evidence_url: "",
+      rights_expires_at: "", performer_age_verified: false, performer_consent_verified: false,
+    });
+  }, [selectedCatalogId]);
   const visible = useMemo(() => posts.filter(post => `${post.text_content || ""} ${post.file_name || ""} ${post.sender_name || ""}`.toLowerCase().includes(query.toLowerCase())), [posts, query]);
   const withDraft = Object.keys(drafts).length;
 
@@ -128,6 +158,31 @@ export default function BotDashboard({ onBack }) {
       await refreshStatus();
     } catch (e) { setError(e.message); }
     finally { setBusy(""); }
+  }
+
+  async function reviewCatalog(decision) {
+    if (!selectedCatalog) return;
+    const message = decision === "reject"
+      ? "Từ chối video này và giữ video ở trạng thái ẩn?"
+      : decision === "stream"
+        ? "Xác nhận đã kiểm tra bằng chứng quyền phân phối, độ tuổi và sự đồng thuận; đồng thời bật phát công khai?"
+        : "Xác nhận quyền sử dụng metadata, độ tuổi và sự đồng thuận; chỉ công khai thông tin, không bật phát?";
+    if (!window.confirm(message)) return;
+    setReviewingCatalog(true); setError(""); setNotice("");
+    try {
+      await callCatalogSync("review", { id: selectedCatalog.id, decision, ...reviewForm });
+      setNotice(decision === "reject"
+        ? "Video đã bị từ chối và vẫn được giữ ẩn."
+        : decision === "stream"
+          ? "Video đã được duyệt và bật nguồn phát có kiểm tra quyền ở mỗi request."
+          : "Metadata đã được duyệt và xuất bản; phát video vẫn bị khóa.");
+      await refreshCatalogSyncStatus();
+      await refreshPendingCatalog();
+    } catch (e) {
+      setError(e.message || "Không lưu được quyết định duyệt.");
+    } finally {
+      setReviewingCatalog(false);
+    }
   }
 
   return <main className="bot-dashboard">
@@ -206,7 +261,49 @@ export default function BotDashboard({ onBack }) {
           {syncingCatalog ? "Đang đồng bộ..." : "Đồng bộ / tiếp tục"}
         </button>
       </div>
-      <p className="bot-caution">Bản ghi mới luôn ở trạng thái ẩn và chờ duyệt quyền. Chưa có URL phát công khai; chỉ bật phát sau khi xác minh quyền phân phối, độ tuổi và sự đồng thuận.</p>
+      <p className="bot-caution">Bản ghi mới luôn ở trạng thái ẩn và chờ duyệt quyền. Chỉ bật phát sau khi xác minh quyền phân phối, độ tuổi và sự đồng thuận.</p>
+      <div className="bot-workspace">
+        <div className="bot-queue">
+          <div className="bot-section-head"><div><small>REVIEW QUEUE</small><h2>Video chờ duyệt</h2></div><span>{pendingCatalog.length} mục hiển thị</span></div>
+          <div className="bot-video-list">
+            {pendingCatalog.length ? pendingCatalog.map(item => <button key={item.id}
+              className={selectedCatalogId === item.id ? "bot-video-row selected" : "bot-video-row"}
+              onClick={() => setSelectedCatalogId(item.id)}>
+              <span className="bot-video-thumb">{item.poster_url ? <img src={item.poster_url} alt=""/> : <Video size={18}/>}</span>
+              <span className="bot-video-copy"><strong>{item.title}</strong><small>{item.category || "Chưa phân loại"} · {item.duration_seconds ? Math.floor(item.duration_seconds / 60) + " phút" : "Chưa rõ thời lượng"}</small></span>
+              <span className="bot-row-arrow">›</span>
+            </button>) : <div className="bot-empty"><CheckCircle2 size={24}/><strong>Không còn mục chờ duyệt trong danh sách</strong><span>Đồng bộ thêm dữ liệu hoặc tải lại trạng thái.</span></div>}
+          </div>
+        </div>
+        <aside className="bot-selected">
+          {selectedCatalog ? <>
+            <div className="bot-preview">
+              <video controls playsInline preload="metadata"
+                src={mediaUrl(selectedCatalog.metadata?.telegram_file_id)}
+                poster={selectedCatalog.poster_url || mediaUrl(selectedCatalog.metadata?.thumbnail_file_id)}/>
+            </div>
+            <span className="bot-label">VIDEO ĐANG KIỂM DUYỆT</span>
+            <h2>{selectedCatalog.title}</h2>
+            <p>{selectedCatalog.category || "Chưa phân loại"} · {selectedCatalog.duration_seconds || "?"} giây · Telegram #{selectedCatalog.metadata?.message_id || "—"}</p>
+            {selectedCatalog.metadata?.telegram_permalink && <a className="bot-source-link" href={selectedCatalog.metadata.telegram_permalink} target="_blank" rel="noreferrer">Mở bài gốc Telegram <ExternalLink size={14}/></a>}
+            <div className="bot-draft">
+              <label>THỂ LOẠI<input value={reviewForm.category} onChange={e => setReviewForm(old => ({...old,category:e.target.value}))}/></label>
+              <label>CHỦ SỞ HỮU QUYỀN<input value={reviewForm.rights_holder} onChange={e => setReviewForm(old => ({...old,rights_holder:e.target.value}))} placeholder="Tên chủ sở hữu / đơn vị cấp quyền"/></label>
+              <label>MÃ GIẤY PHÉP / HỢP ĐỒNG<input value={reviewForm.license_reference} onChange={e => setReviewForm(old => ({...old,license_reference:e.target.value}))} placeholder="Mã tài liệu xác nhận quyền"/></label>
+              <label>URL BẰNG CHỨNG HTTPS<input type="url" value={reviewForm.rights_evidence_url} onChange={e => setReviewForm(old => ({...old,rights_evidence_url:e.target.value}))} placeholder="https://..."/></label>
+              <label>NGÀY HẾT HẠN QUYỀN (NẾU CÓ)<input type="date" value={reviewForm.rights_expires_at} onChange={e => setReviewForm(old => ({...old,rights_expires_at:e.target.value}))}/></label>
+              <label className="bot-review-check"><input type="checkbox" checked={reviewForm.performer_age_verified} onChange={e => setReviewForm(old => ({...old,performer_age_verified:e.target.checked}))}/> Đã xác minh người xuất hiện đủ tuổi trưởng thành</label>
+              <label className="bot-review-check"><input type="checkbox" checked={reviewForm.performer_consent_verified} onChange={e => setReviewForm(old => ({...old,performer_consent_verified:e.target.checked}))}/> Đã xác minh sự đồng thuận hợp lệ</label>
+              <div className="bot-actions">
+                <button className="bot-secondary" disabled={reviewingCatalog} onClick={() => reviewCatalog("metadata")}>Duyệt danh mục, khóa phát</button>
+                <button className="bot-primary" disabled={reviewingCatalog} onClick={() => reviewCatalog("stream")}>{reviewingCatalog ? <LoaderCircle className="bot-spin"/> : <Play size={16}/>} Duyệt và bật phát</button>
+                <button className="bot-secondary" disabled={reviewingCatalog} onClick={() => reviewCatalog("reject")}>Từ chối và ẩn</button>
+              </div>
+            </div>
+            <p className="bot-caution">Không duyệt nếu thiếu giấy phép/bằng chứng, xác minh tuổi hoặc đồng thuận. Nguồn phát được cấp URL qua endpoint kiểm tra trạng thái và ngày hết hạn ở từng lần tải.</p>
+          </> : <div className="bot-empty">Chọn video trong hàng chờ để kiểm duyệt.</div>}
+        </aside>
+      </div>
     </section>}
     {tab === "settings" && <section className="bot-settings">
       <div className="bot-section-head"><div><small>SYSTEM STATUS</small><h2>Kết nối & cấu hình</h2></div><button className="bot-secondary" onClick={refreshStatus}><RefreshCw size={15}/> Kiểm tra lại</button></div>
