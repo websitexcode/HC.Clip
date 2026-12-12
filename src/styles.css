@@ -765,3 +765,6 @@ button, .btn, .chip, .save-btn, .round-action, .admin-icon { border-radius: 0 !i
 .telegram-login-code small{color:#91a9b8;font-size:10px}
 .telegram-login-wait{display:flex;justify-content:center;align-items:center;gap:8px;color:#9dd9ff;font-size:11px}
 .telegram-login-code .bot-secondary{width:100%;margin-top:4px}
+
+.bot-review-check{display:flex!important;grid-template-columns:auto 1fr;align-items:center;gap:10px;letter-spacing:0!important;font-weight:500!important;color:#d7d7dc!important;line-height:1.5}
+.bot-review-check input{width:auto!important;flex:0 0 auto;accent-color:#e50914}
