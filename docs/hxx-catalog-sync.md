@@ -11,7 +11,11 @@
 
 ## Admin operation
 
-Open HC.Clip → Bot Control → **Đồng bộ HXX**. The panel reuses the existing Telegram admin session and calls:
+Open HC.Clip → Bot Control → **Đồng bộ HXX**. The panel reuses the existing Telegram admin session. It can resume the 100-row import, inspect the pending review queue, preview a Telegram item, edit its category, and record a review decision.
+
+Approvals require a rights holder, license/contract reference, HTTPS evidence URL, and explicit performer-age and consent checks. Metadata-only approval publishes catalog information but keeps playback disabled. Stream approval creates a catalog-ID playback URL; rejection keeps the item hidden.
+
+The panel calls:
 
 `POST /functions/v1/hxx-catalog-sync`
 
